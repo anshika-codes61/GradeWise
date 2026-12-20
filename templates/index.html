@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 
@@ -6,25 +5,69 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>GradeWise | Academic Performance Analyzer</title>
+    <title>GradeWise | Dashboard</title>
+
     <link rel="stylesheet" href="../static/css/style.css">
 </head>
 
 <body>
 
-    <h1>Welcome to GradeWise!</h1>
+    <div class="dashboard">
 
-    <h2>Academic Performance Analyzer</h2>
+        <!-- Sidebar -->
+        <aside class="sidebar">
 
-    <p>
-        Manage your academic records,
-        calculate your performance and
-        track your progress with GradeWise.
-        Your academic journey starts here.
-    </p>
+            <h2>GradeWise</h2>
 
-    <button>Get Started</button>
+            <nav>
+                <a href="#" class="active">Dashboard</a>
+                <a href="#">My Subjects</a>
+                <a href="#">My Grades</a>
+                <a href="#">Attendance</a>
+                <a href="#">Reports</a>
+            </nav>
+
+        </aside>
+
+
+        <!-- Main Content -->
+        <main class="main-content">
+
+            <header>
+                <h1>Welcome Back!</h1>
+                <p>Track your academic performance in one place.</p>
+            </header>
+
+            <section class="overview">
+
+                <div class="card">
+                    <h3>Total Subjects</h3>
+                    <p>0</p>
+                </div>
+
+                <div class="card">
+                    <h3>Current SGPA</h3>
+                    <p>--</p>
+                </div>
+
+                <div class="card">
+                    <h3>Attendance</h3>
+                    <p>--%</p>
+                </div>
+
+            </section>
+
+            <section class="performance">
+
+                <h2>Academic Performance</h2>
+
+                <p>Your performance overview will appear here.</p>
+
+            </section>
+
+        </main>
+
+    </div>
 
 </body>
-
 </html>
