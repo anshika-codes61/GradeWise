@@ -113,3 +113,46 @@ header p {
 .performance p {
     color: #64748b;
 }
+
+/* Responsive design for tablets */
+
+@media (max-width: 900px) {
+
+    .overview {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+}
+
+/* Responsive design for mobile */
+
+@media (max-width: 600px) {
+
+    .dashboard {
+        flex-direction: column;
+    }
+
+    .sidebar {
+        width: 100%;
+        padding: 20px;
+    }
+
+    .sidebar h2 {
+        margin-bottom: 20px;
+    }
+
+    .sidebar nav a {
+        display: inline-block;
+        padding: 10px;
+        margin-bottom: 5px;
+    }
+
+    .main-content {
+        padding: 20px;
+    }
+
+    .overview {
+        grid-template-columns: 1fr;
+    }
+
+}
