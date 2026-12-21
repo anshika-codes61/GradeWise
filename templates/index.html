@@ -42,7 +42,7 @@
 
                 <div class="card">
                     <h3>Total Subjects</h3>
-                    <p>0</p>
+                    <p id="totalSubjects">0</p>
                 </div>
 
                 <div class="card">
@@ -65,9 +65,83 @@
 
             </section>
 
+            <!-- Subject Management Section -->
+<section class="subjects-section">
+
+    <h2>My Subjects</h2>
+
+    <div class="subject-form">
+
+        <h3>Add New Subject</h3>
+
+        <form id="subjectForm">
+
+            <div class="form-group">
+                <label for="subjectName">Subject Name</label>
+                <input
+                    type="text"
+                    id="subjectName"
+                    placeholder="Enter subject name"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="subjectCode">Subject Code</label>
+                <input
+                    type="text"
+                    id="subjectCode"
+                    placeholder="Enter subject code"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="subjectCredits">Credits</label>
+                <input
+                    type="number"
+                    id="subjectCredits"
+                    placeholder="Enter credits"
+                    min="1"
+                    required
+                >
+            </div>
+
+            <button type="submit">Add Subject</button>
+
+        </form>
+
+    </div>
+
+    <div class="subject-list">
+
+    <h3>My Subject List</h3>
+
+    <table id="subjectTable">
+
+        <thead>
+            <tr>
+                <th>Subject Name</th>
+                <th>Subject Code</th>
+                <th>Credits</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+
+        <tbody id="subjectTableBody">
+
+        </tbody>
+
+    </table>
+
+</div>
+
+</section>
+
         </main>
 
     </div>
+    <script src="../static/js/script.js"></script>
 
 </body>
 </html>
