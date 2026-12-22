@@ -138,6 +138,72 @@
 
 </section>
 
+<!-- Marks Management Section -->
+<section class="marks-section">
+
+    <h2>Marks Management</h2>
+
+    <form id="marksForm">
+
+        <div class="form-group">
+            <label for="marksSubject">Select Subject</label>
+            <select id="marksSubject" required>
+                <option value="">Choose Subject</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="internalMarks">Internal Obtained Marks</label>
+            <input type="number" id="internalMarks" min="0" required>
+        </div>
+
+        <div class="form-group">
+            <label for="internalMax">Internal Maximum Marks</label>
+            <input type="number" id="internalMax" min="1" required>
+        </div>
+
+        <div class="form-group">
+            <label for="externalMarks">External Obtained Marks</label>
+            <input type="number" id="externalMarks" min="0" required>
+        </div>
+
+        <div class="form-group">
+            <label for="externalMax">External Maximum Marks</label>
+            <input type="number" id="externalMax" min="1" required>
+        </div>
+
+        <button type="submit">Save Marks</button>
+
+    </form>
+
+    
+
+    <!-- Marks Records Table -->
+<div class="marks-list">
+
+    <h3>Saved Marks</h3>
+
+    <table id="marksTable">
+
+        <thead>
+            <tr>
+                <th>Subject</th>
+                <th>Internal</th>
+                <th>External</th>
+                <th>Total</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+
+        <tbody id="marksTableBody">
+        </tbody>
+
+    </table>
+
+</div>
+
+</section>
+
         </main>
 
     </div>
