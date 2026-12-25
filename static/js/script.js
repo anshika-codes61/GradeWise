@@ -4,15 +4,24 @@ const subjectForm = document.getElementById("subjectForm");
 const subjectTableBody = document.getElementById("subjectTableBody");
 
 // Load previously saved subjects
-let subjects = JSON.parse(localStorage.getItem("gradeWiseSubjects")) || [];
+let subjects = [];
 
 
 // Function to save subjects
 function saveSubjects() {
 
     localStorage.setItem("gradeWiseSubjects", JSON.stringify(subjects));
-
 }
+
+async function loadSubjects() { /*function ko asynchronous banata hai, taaki server se response aane ka wait kar sake. */
+    const response = await fetch("/get-subjects"); /*fetch("/get-subjects") — Flask ke /get-subjects route se data mangta hai. */
+
+    subjects = await response.json(); /*await response.json() — server ke JSON response ko JavaScript data mein convert karta hai. */
+
+    displaySubjects();
+}
+
+
 
 
 // Function to display subjects
@@ -56,15 +65,35 @@ subjects.forEach(function(subject) {
         deleteButton.className = "delete-btn";
         deleteButton.type = "button";
 
-        deleteButton.addEventListener("click", function() {
+        
+        deleteButton.addEventListener("click", async function() {
 
-            subjects.splice(index, 1);
+    const response = await fetch("/delete-subject", {
 
-            saveSubjects();
+        method: "POST",
 
-            displaySubjects();
+        headers: {
+            "Content-Type": "application/x-www-form-urlencoded"
+        },
 
-        });
+        body: new URLSearchParams({
+            subject_id: subject.id
+        })
+
+    });
+
+    const result = await response.text();
+
+    if (result !== "Subject deleted successfully!") {
+        alert(result);
+        return;
+    }
+
+    await loadSubjects();
+
+    alert("Subject deleted successfully!");
+
+});
 
         actionCell.appendChild(deleteButton);
 
@@ -79,9 +108,8 @@ subjects.forEach(function(subject) {
 
 }
 
-
 // Handle form submission
-subjectForm.addEventListener("submit", function(event) {
+subjectForm.addEventListener("submit", async function(event) {
 
     event.preventDefault();
 
@@ -89,49 +117,58 @@ subjectForm.addEventListener("submit", function(event) {
     const subjectCode = document.getElementById("subjectCode").value.trim();
     const subjectCredits = Number(document.getElementById("subjectCredits").value);
 
+
     // Validate subject information
+    if (subjectName === "" || subjectCode === "") {
+        alert("Please fill in all subject details.");
+        return;
+    }
 
-if (subjectName === "" || subjectCode === "") {
-    alert("Please fill in all subject details.");
-    return;
-}
+    if (!Number.isInteger(subjectCredits) || subjectCredits < 1) {
+        alert("Credits must be a positive whole number.");
+        return;
+    }
 
-if (!Number.isInteger(subjectCredits) || subjectCredits < 1) {
-    alert("Credits must be a positive whole number.");
-    return;
-}
 
-// Check for duplicate subject code
+    // Send subject data to Flask
+    const response = await fetch("/add-subject", {
 
-const duplicateSubject = subjects.some(function(subject) {
-    return subject.code.toLowerCase() === subjectCode.toLowerCase();
-});
+        method: "POST",
 
-if (duplicateSubject) {
-    alert("This subject code already exists!");
-    return;
-}
+        headers: {
+            "Content-Type": "application/x-www-form-urlencoded"
+        },
 
-    // Create subject object
-    const newSubject = {
-        name: subjectName,
-        code: subjectCode,
-        credits: subjectCredits
-    };
+        body: new URLSearchParams({ /* Converting Form data in request format */
+            name: subjectName,
+            code: subjectCode,
+            credits: subjectCredits
+        })
 
-    // Add subject to array
-    subjects.push(newSubject);
+    });
 
-    // Save and display subjects
-    saveSubjects();
-    displaySubjects();
+
+    // Get response from Flask
+    const result = await response.text(); /* To read Flask response */
+
+
+    if (result !== "Subject added successfully!") {
+        alert(result);
+        return;
+    }
+
 
     // Clear form
     subjectForm.reset();
 
+
+    // Load updated subjects from database
+    await loadSubjects(); /* To bring updated list from database */
+
+    console.log("Subject saved successfully!");
+    alert("Subject added successfully!");
+
 });
-
-
 // Display saved subjects when page loads
 displaySubjects();
 
@@ -139,47 +176,81 @@ displaySubjects();
 const marksForm = document.getElementById("marksForm");
 const marksTableBody = document.getElementById("marksTableBody");
 
-// Load previously saved marks
-let marksRecords = JSON.parse(localStorage.getItem("gradeWiseMarks")) || [];
 
-// Function to save marks
-function saveMarks() {
-    localStorage.setItem("gradeWiseMarks", JSON.stringify(marksRecords));
+// Store marks received from the backend
+let marksRecords = [];
+
+// Load marks from Flask backend
+async function loadMarks() {
+    const response = await fetch("/get-marks");
+
+    marksRecords = await response.json();
+
+    displayMarks();
 }
 
 // Function to display marks
+
 function displayMarks() {
 
     marksTableBody.innerHTML = "";
 
-    marksRecords.forEach(function(record, index) {
+    marksRecords.forEach(function(record) {
 
         const newRow = document.createElement("tr");
 
         const subjectCell = document.createElement("td");
-        subjectCell.textContent = record.subjectName;
+        subjectCell.textContent = record.subject;
 
         const internalCell = document.createElement("td");
-        internalCell.textContent = record.internalMarks + "/" + record.internalMax;
+        internalCell.textContent =
+            record.internal_marks + "/" + record.internal_max;
 
         const externalCell = document.createElement("td");
-        externalCell.textContent = record.externalMarks + "/" + record.externalMax;
+        externalCell.textContent =
+            record.external_marks + "/" + record.external_max;
 
         const totalCell = document.createElement("td");
-        totalCell.textContent = record.totalMarks + "/" + record.totalMax;
+
+        const totalMarks =
+            record.internal_marks + record.external_marks;
+
+        const totalMax =
+            record.internal_max + record.external_max;
+
+        totalCell.textContent = totalMarks + "/" + totalMax;
 
         const actionCell = document.createElement("td");
-        const deleteButton = document.createElement("button");
 
+        const deleteButton = document.createElement("button");
         deleteButton.textContent = "Delete";
         deleteButton.className = "delete-btn";
         deleteButton.type = "button";
 
-        deleteButton.addEventListener("click", function() {
-            marksRecords.splice(index, 1);
-            saveMarks();
-            displayMarks();
-        });
+        deleteButton.addEventListener("click", async function() {
+
+    const response = await fetch("/delete-marks", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/x-www-form-urlencoded"
+        },
+        body: new URLSearchParams({
+            mark_id: record.id
+        })
+    });
+
+    const result = await response.text();
+
+    if (!response.ok) {
+        alert(result);
+        return;
+    }
+
+    await loadMarks();
+
+    alert("Marks deleted successfully!");
+
+});
 
         actionCell.appendChild(deleteButton);
 
@@ -190,20 +261,29 @@ function displayMarks() {
         newRow.appendChild(actionCell);
 
         marksTableBody.appendChild(newRow);
+
     });
 }
 
 // Display saved marks when page loads
-displayMarks();
+loadMarks();
 
 // Handle Marks Form Submission
 
-marksForm.addEventListener("submit", function(event) {
+marksForm.addEventListener("submit", async function(event) {
 
     event.preventDefault();
 
     // Get entered values
     const subjectCode = document.getElementById("marksSubject").value;
+    const selectedSubject = subjects.find(function(subject) {
+        return subject.code === subjectCode;
+});
+
+if (!selectedSubject) {
+    alert("Please select a valid subject.");
+    return;
+}
 
     const internalMarks = Number(document.getElementById("internalMarks").value);
     const internalMax = Number(document.getElementById("internalMax").value);
@@ -232,45 +312,38 @@ marksForm.addEventListener("submit", function(event) {
         return;
     }
 
-    // Find selected subject
-    const selectedSubject = subjects.find(function(subject) {
-        return subject.code === subjectCode;
+    
+
+    // Send marks to Flask backend
+    const response = await fetch("/add-marks", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/x-www-form-urlencoded"
+        },
+        body: new URLSearchParams({
+            subject_id: selectedSubject.id,
+            internal_marks: internalMarks,
+            internal_max: internalMax,
+            external_marks: externalMarks,
+            external_max: externalMax
+        })
     });
 
-    // Prevent duplicate marks records
-    const alreadyExists = marksRecords.some(function(record) {
-        return record.subjectCode === subjectCode;
-    });
+    const result = await response.text();
 
-    if (alreadyExists) {
-        alert("Marks for this subject have already been added.");
+    if (!response.ok) {
+        alert(result);
         return;
     }
 
-    // Calculate total marks
-    const totalMarks = internalMarks + externalMarks;
-    const totalMax = internalMax + externalMax;
-
-    // Create marks record
-    const newRecord = {
-        subjectCode: subjectCode,
-        subjectName: selectedSubject.name,
-        internalMarks: internalMarks,
-        internalMax: internalMax,
-        externalMarks: externalMarks,
-        externalMax: externalMax,
-        totalMarks: totalMarks,
-        totalMax: totalMax
-    };
-
-    // Save and display marks
-    marksRecords.push(newRecord);
-
-    saveMarks();
-    displayMarks();
+    // Reload marks from database
+    await loadMarks();
 
     // Clear form
     marksForm.reset();
 
     alert("Marks saved successfully!");
+
 });
+
+loadSubjects();

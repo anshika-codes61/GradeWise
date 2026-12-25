@@ -1,11 +1,12 @@
 
 from werkzeug.security import generate_password_hash, check_password_hash
 import sqlite3
-from flask import Flask, render_template, request, session, redirect, url_for
+from flask import Flask, render_template, request, session, redirect, url_for, jsonify
 
 # session - Maintain identity of Login User
 # redirect - Send the user on second or another URL
 # url_for - Generate URL of Flask route
+# JSON - It is a format through which Flask shares Python data to Javascript
 
 # Create Flask application
 # Flask will search index.html in templates folder and sends HTML response to browser.
@@ -21,6 +22,7 @@ app.secret_key = "gradewise-local-development-key"
 # Database connection
 def get_db_connection():
     conn = sqlite3.connect("gradewise.db")#If Gradewise.db file doesn't exist, so SQLite will automatically create it.
+    conn.execute("PRAGMA foreign_keys = ON") # Giving instructions to SQLite to enforce Foreign key rules
     return conn
 
 
@@ -41,6 +43,58 @@ def create_users_table():
     conn.commit()
     conn.close()
 
+# Create subjects table
+def create_subjects_table():
+
+    conn = get_db_connection()
+
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS subjects (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL,
+            subject_name TEXT NOT NULL,
+            subject_code TEXT NOT NULL,
+            credits INTEGER NOT NULL,
+
+            FOREIGN KEY (user_id)
+            REFERENCES users(id)
+            ON DELETE CASCADE,
+
+            UNIQUE (user_id, subject_code)
+        )
+    """)
+
+    conn.commit()
+    conn.close()  
+
+
+def create_marks_table():
+    conn = get_db_connection()
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS marks (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL,
+            subject_id INTEGER NOT NULL,
+            internal_marks REAL NOT NULL,
+            internal_max REAL NOT NULL,
+            external_marks REAL NOT NULL,
+            external_max REAL NOT NULL,
+
+            FOREIGN KEY (user_id)
+            REFERENCES users(id)
+            ON DELETE CASCADE,
+
+            FOREIGN KEY (subject_id)
+            REFERENCES subjects(id)
+            ON DELETE CASCADE,
+
+            UNIQUE (user_id, subject_id)
+        )
+    """)
+    conn.commit()
+    conn.close()
+  
+
 
 # Homepage route
 @app.route("/")
@@ -50,6 +104,274 @@ def home():
         return redirect(url_for("login"))
 
     return render_template("index.html")
+
+# Fetch subjects of logged-in student
+@app.route("/get-subjects")
+def get_subjects(): # To read subjects from database
+
+    if "user_id" not in session:
+        return redirect(url_for("login"))
+
+    conn = get_db_connection()
+
+    subjects = conn.execute(
+        "SELECT * FROM subjects WHERE user_id = ?",
+        (session["user_id"],)
+    ).fetchall() # Returns records of all matching subjects
+
+    conn.close()
+
+    return jsonify([
+    {
+        "id": subject[0],
+        "user_id": subject[1],
+        "name": subject[2],
+        "code": subject[3],
+        "credits": subject[4]
+    }
+    for subject in subjects
+])
+
+# Add subject for logged-in student
+@app.route("/add-subject", methods=["POST"])
+def add_subject(): # To save subject in database
+
+    if "user_id" not in session:
+        return redirect(url_for("login"))
+
+    name = request.form.get("name")
+    code = request.form.get("code")
+    credits = request.form.get("credits")
+
+    if not name or not code or not credits:
+        return "Please fill all fields!"
+
+    try:
+        credits = int(credits)
+
+        if credits < 1:
+            return "Credits must be at least 1!"
+
+    except ValueError:
+        return "Invalid credits value!"
+
+    conn = get_db_connection()
+
+    try:
+        conn.execute(
+            """
+            INSERT INTO subjects
+            (user_id, subject_name, subject_code, credits)
+            VALUES (?, ?, ?, ?)
+            """,
+            (session["user_id"], name, code, credits) # This line ensures that the subject will be saved in currently logged in student
+        )
+
+        conn.commit()
+
+        return "Subject added successfully!"
+
+    except sqlite3.IntegrityError:
+        return "This subject code already exists!"
+
+    finally:
+        conn.close()
+
+
+@app.route("/add-marks", methods=["POST"])
+def add_marks():
+
+    if "user_id" not in session:
+        return "Please login first!", 401
+
+    subject_id = request.form.get("subject_id")
+    internal_marks = request.form.get("internal_marks")
+    internal_max = request.form.get("internal_max")
+    external_marks = request.form.get("external_marks")
+    external_max = request.form.get("external_max")
+
+    if not all([subject_id, internal_marks, internal_max,
+                external_marks, external_max]):
+        return "Please fill all fields!", 400
+
+    
+    try:
+        subject_id = int(subject_id)
+
+        internal_marks = float(internal_marks)
+        internal_max = float(internal_max)
+
+        external_marks = float(external_marks)
+        external_max = float(external_max)
+
+        if min(internal_marks, internal_max,
+               external_marks, external_max) < 0:
+            return "Marks cannot be negative!", 400
+
+        if internal_max <= 0 or external_max <= 0:
+            return "Maximum marks must be greater than zero!", 400
+
+        if internal_marks > internal_max:
+            return "Internal marks cannot exceed maximum marks!", 400
+
+        if external_marks > external_max:
+            return "External marks cannot exceed maximum marks!", 400
+
+    except ValueError:
+        return "Invalid marks or subject ID!", 400
+
+    
+    conn = get_db_connection()
+
+    subject = conn.execute(
+        """
+        SELECT id FROM subjects
+        WHERE id = ? AND user_id = ?
+        """,
+        (subject_id, session["user_id"])
+    ).fetchone()
+
+    if subject is None:
+        conn.close()
+        return "Subject not found!", 404
+
+    try:
+        conn.execute(
+            """
+            INSERT INTO marks (
+                user_id, subject_id,
+                internal_marks, internal_max,
+                external_marks, external_max
+            )
+            VALUES (?, ?, ?, ?, ?, ?)
+            """,
+            (
+                session["user_id"],
+                subject_id,
+                internal_marks,
+                internal_max,
+                external_marks,
+                external_max
+            )
+        )
+
+        conn.commit()
+        return "Marks saved successfully!"
+
+    except sqlite3.IntegrityError:
+        return "Marks already exist for this subject!", 409
+
+    finally:
+        conn.close()
+
+
+@app.route("/get-marks")
+def get_marks():
+
+    if "user_id" not in session:
+        return jsonify({"error": "Please login first!"}), 401
+
+    conn = get_db_connection()
+
+    marks = conn.execute(
+        """
+        SELECT
+            marks.id,
+            marks.subject_id,
+            subjects.subject_name,
+            subjects.subject_code,
+            marks.internal_marks,
+            marks.internal_max,
+            marks.external_marks,
+            marks.external_max
+        FROM marks
+        JOIN subjects 
+        ON marks.subject_id = subjects.id
+        WHERE marks.user_id = ?
+        """,
+        (session["user_id"],)
+    ).fetchall() # JOIN ki help se hum dono tables ka data combine karke subject name aur code bhi retrieve kar sakte hain.
+
+    conn.close()
+
+    return jsonify([
+        {
+            "id": record[0],
+            "subject_id": record[1],
+            "subject": record[2],
+            "code": record[3],
+            "internal_marks": record[4],
+            "internal_max": record[5],
+            "external_marks": record[6],
+            "external_max": record[7]
+        }
+        for record in marks
+    ])
+
+
+
+# Delete subject of logged-in student
+@app.route("/delete-subject", methods=["POST"])
+def delete_subject():
+
+    if "user_id" not in session:
+        return "Please login first!", 401
+
+    subject_id = request.form.get("subject_id")
+
+    if not subject_id:
+        return "Subject ID is required!", 400
+
+    conn = get_db_connection()
+
+    cursor = conn.execute(
+        """
+        DELETE FROM subjects
+        WHERE id = ? AND user_id = ?
+        """,
+        (subject_id, session["user_id"])
+    )
+
+    conn.commit()
+
+    if cursor.rowcount == 0:
+        conn.close()
+        return "Subject not found!", 404
+
+    conn.close()
+
+    return "Subject deleted successfully!"
+
+@app.route("/delete-marks", methods=["POST"])
+def delete_marks():
+
+    if "user_id" not in session:
+        return "Please login first!", 401
+
+    mark_id = request.form.get("mark_id")
+
+    if not mark_id:
+        return "Marks ID is required!", 400
+
+    conn = get_db_connection()
+
+    cursor = conn.execute(
+        """
+        DELETE FROM marks
+        WHERE id = ? AND user_id = ?
+        """,
+        (mark_id, session["user_id"])
+    )
+
+    conn.commit()
+
+    if cursor.rowcount == 0:
+        conn.close()
+        return "Marks record not found!", 404
+
+    conn.close()
+
+    return "Marks deleted successfully!"
 
 @app.after_request
 def prevent_cache(response):
@@ -147,6 +469,8 @@ def logout():
 if __name__ == "__main__":
 
     create_users_table()
+    create_subjects_table()
+    create_marks_table()
 
     print("GradeWise database connected successfully!")
 
@@ -155,3 +479,4 @@ if __name__ == "__main__":
 # python backend/app.py is command se Flask ka development server start hua tha 
 # Flask server system bna rha hai jisse server  browser ki request ko handle kar sake
 # Browser ki request ko server tk pahunchane  ka kaam Flask krta hai
+# @app.route('/') connects URL to Python fn
