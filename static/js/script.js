@@ -189,6 +189,22 @@ async function loadMarks() {
     displayMarks();
 }
 
+async function loadSGPA() {
+
+    const response = await fetch("/get-sgpa");
+
+    const data = await response.json();
+
+    if (!response.ok) {
+        alert(data.error);
+        return;
+    }
+
+    const sgpaValue = document.getElementById("sgpaValue");
+
+    sgpaValue.textContent = data.sgpa.toFixed(2); // - calculated SGPA access karta hai and - .toFixed(2) SGPA ko 2 decimal places mein show karta hai.
+    }
+
 // Function to display marks
 
 function displayMarks() {
@@ -211,14 +227,20 @@ function displayMarks() {
             record.external_marks + "/" + record.external_max;
 
         const totalCell = document.createElement("td");
+        totalCell.textContent =
+            record.total_marks + "/" + record.total_max;
 
-        const totalMarks =
-            record.internal_marks + record.external_marks;
+        const gradeCell = document.createElement("td");
+        gradeCell.textContent = record.grade;
 
-        const totalMax =
-            record.internal_max + record.external_max;
+        const gradePointCell = document.createElement("td");
+        gradePointCell.textContent = record.grade_point;
 
-        totalCell.textContent = totalMarks + "/" + totalMax;
+        const creditsCell = document.createElement("td");
+        creditsCell.textContent = record.credits;
+
+        const creditPointsCell = document.createElement("td");
+        creditPointsCell.textContent = record.credit_points;
 
         const actionCell = document.createElement("td");
 
@@ -229,28 +251,26 @@ function displayMarks() {
 
         deleteButton.addEventListener("click", async function() {
 
-    const response = await fetch("/delete-marks", {
-        method: "POST",
-        headers: {
-            "Content-Type": "application/x-www-form-urlencoded"
-        },
-        body: new URLSearchParams({
-            mark_id: record.id
-        })
-    });
+            const response = await fetch("/delete-marks", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/x-www-form-urlencoded"
+                },
+                body: new URLSearchParams({
+                    mark_id: record.id
+                })
+            });
 
-    const result = await response.text();
+            const result = await response.text();
 
-    if (!response.ok) {
-        alert(result);
-        return;
-    }
+            if (!response.ok) {
+                alert(result);
+                return;
+            }
 
-    await loadMarks();
-
-    alert("Marks deleted successfully!");
-
-});
+            await loadMarks();
+            alert("Marks deleted successfully!");
+        });
 
         actionCell.appendChild(deleteButton);
 
@@ -258,10 +278,13 @@ function displayMarks() {
         newRow.appendChild(internalCell);
         newRow.appendChild(externalCell);
         newRow.appendChild(totalCell);
+        newRow.appendChild(gradeCell);
+        newRow.appendChild(gradePointCell);
+        newRow.appendChild(creditsCell);
+        newRow.appendChild(creditPointsCell);
         newRow.appendChild(actionCell);
 
         marksTableBody.appendChild(newRow);
-
     });
 }
 
@@ -347,3 +370,4 @@ if (!selectedSubject) {
 });
 
 loadSubjects();
+loadSGPA();

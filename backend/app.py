@@ -264,6 +264,29 @@ def add_marks():
     finally:
         conn.close()
 
+def calculate_grade(percentage):
+
+    if percentage >= 91:
+        return "O", 10
+
+    elif percentage >= 81:
+        return "A+", 9
+
+    elif percentage >= 71:
+        return "A", 8
+
+    elif percentage >= 61:
+        return "B+", 7
+
+    elif percentage >= 51:
+        return "B", 6
+
+    elif percentage >= 41:
+        return "C", 5
+
+    else:
+        return "F", 0
+
 
 @app.route("/get-marks")
 def get_marks():
@@ -280,35 +303,127 @@ def get_marks():
             marks.subject_id,
             subjects.subject_name,
             subjects.subject_code,
+            subjects.credits,
             marks.internal_marks,
             marks.internal_max,
             marks.external_marks,
             marks.external_max
+
         FROM marks
-        JOIN subjects 
+
+        JOIN subjects
         ON marks.subject_id = subjects.id
+
         WHERE marks.user_id = ?
         """,
         (session["user_id"],)
-    ).fetchall() # JOIN ki help se hum dono tables ka data combine karke subject name aur code bhi retrieve kar sakte hain.
+    ).fetchall()
 
     conn.close()
 
-    return jsonify([
-        {
+    result = []
+
+    for record in marks:
+
+        total_marks = record[5] + record[7]
+        total_max = record[6] + record[8]
+
+        percentage = (total_marks / total_max) * 100
+
+        grade, grade_point = calculate_grade(percentage)
+
+        credit_points = record[4] * grade_point
+
+        result.append({
+
             "id": record[0],
             "subject_id": record[1],
             "subject": record[2],
             "code": record[3],
-            "internal_marks": record[4],
-            "internal_max": record[5],
-            "external_marks": record[6],
-            "external_max": record[7]
-        }
-        for record in marks
-    ])
+            "credits": record[4],
 
+            "internal_marks": record[5],
+            "internal_max": record[6],
 
+            "external_marks": record[7],
+            "external_max": record[8],
+
+            "total_marks": total_marks,
+            "total_max": total_max,
+
+            "percentage": round(percentage, 2),
+
+            "grade": grade,
+            "grade_point": grade_point,
+
+            "credit_points": credit_points
+
+        })
+
+    return jsonify(result)
+
+@app.route("/get-sgpa")
+def get_sgpa():
+
+    if "user_id" not in session:
+        return jsonify({"error": "Please login first!"}), 401
+
+    conn = get_db_connection()
+
+    records = conn.execute(
+        """
+        SELECT
+            subjects.credits,
+            marks.internal_marks,
+            marks.internal_max,
+            marks.external_marks,
+            marks.external_max
+
+        FROM marks
+
+        JOIN subjects
+        ON marks.subject_id = subjects.id
+
+        WHERE marks.user_id = ?
+        """,
+        (session["user_id"],)
+    ).fetchall()
+
+    conn.close()
+
+    total_credits = 0
+    total_credit_points = 0
+
+    for record in records:
+
+        credits = record[0]
+
+        total_marks = record[1] + record[3]
+        total_max = record[2] + record[4]
+
+        percentage = (total_marks / total_max) * 100
+
+        grade, grade_point = calculate_grade(percentage)
+
+        credit_points = credits * grade_point
+
+        total_credits += credits
+        total_credit_points += credit_points
+
+    if total_credits == 0:
+        sgpa = 0
+    else:
+        sgpa = total_credit_points / total_credits
+
+    return jsonify({
+
+        "total_credits": total_credits,
+
+        "total_credit_points": total_credit_points,
+
+        "sgpa": round(sgpa, 2)
+
+    })
 
 # Delete subject of logged-in student
 @app.route("/delete-subject", methods=["POST"])
