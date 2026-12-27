@@ -43,7 +43,86 @@ def create_users_table():
     conn.commit()
     conn.close()
 
+def create_semesters_table():
+
+    conn = get_db_connection()
+
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS semesters (
+
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+
+            user_id INTEGER NOT NULL,
+
+            semester_number INTEGER NOT NULL
+            CHECK (semester_number BETWEEN 1 AND 6),
+
+            FOREIGN KEY (user_id)
+            REFERENCES users(id)
+            ON DELETE CASCADE,
+
+            UNIQUE (user_id, semester_number)
+        )
+    """)
+
+    
+
+    conn.commit()
+    conn.close()
+
+
+# Select semester for logged-in student
+@app.route("/select-semester", methods=["POST"])
+def select_semester():
+
+    if "user_id" not in session:
+        return jsonify({"error": "Please login first!"}), 401
+
+    semester_number = request.form.get("semester_number")
+
+    if not semester_number:
+        return jsonify({"error": "Please select a semester!"}), 400
+
+    try:
+        semester_number = int(semester_number)
+
+        if semester_number < 1 or semester_number > 6:
+            return jsonify({"error": "Invalid semester number!"}), 400
+
+    except ValueError:
+        return jsonify({"error": "Invalid semester number!"}), 400
+
+    conn = get_db_connection()
+
+    conn.execute(
+        """
+        INSERT OR IGNORE INTO semesters
+        (user_id, semester_number)
+        VALUES (?, ?)
+        """,
+        (session["user_id"], semester_number)
+    )
+
+    semester = conn.execute(
+        """
+        SELECT id FROM semesters
+        WHERE user_id = ? AND semester_number = ?
+        """,
+        (session["user_id"], semester_number)
+    ).fetchone()
+
+    conn.commit()
+    conn.close()
+
+    return jsonify({
+        "message": "Semester selected successfully!",
+        "semester_id": semester[0],
+        "semester_number": semester_number
+    })
+
+
 # Create subjects table
+
 def create_subjects_table():
 
     conn = get_db_connection()
@@ -64,8 +143,25 @@ def create_subjects_table():
         )
     """)
 
+    # Check existing columns
+    columns = conn.execute( # These three lines (Database se subjects table ke saare columns ki information laati hain.)
+        "PRAGMA table_info(subjects)"
+    ).fetchall()
+
+    column_names = [column[1] for column in columns] # Un columns ke names ki list banati hai.
+
+    # Add semester_id only if it doesn't exist
+    if "semester_id" not in column_names:
+
+        conn.execute("""
+            ALTER TABLE subjects
+            ADD COLUMN semester_id INTEGER
+            REFERENCES semesters(id)
+            ON DELETE CASCADE
+        """)
+
     conn.commit()
-    conn.close()  
+    conn.close()
 
 
 def create_marks_table():
@@ -97,13 +193,27 @@ def create_marks_table():
 
 
 # Homepage route
+
 @app.route("/")
 def home():
 
+    # If student is already logged in
+    if "user_id" in session:
+        return redirect(url_for("dashboard"))
+
+    # Otherwise show public landing page
+    return render_template("landing.html")
+
+
+@app.route("/dashboard")
+def dashboard():
+
     if "user_id" not in session:
-        return redirect(url_for("login"))
+        return redirect(url_for("home"))
 
     return render_template("index.html")
+
+
 
 # Fetch subjects of logged-in student
 @app.route("/get-subjects")
@@ -584,6 +694,7 @@ def logout():
 if __name__ == "__main__":
 
     create_users_table()
+    create_semesters_table()
     create_subjects_table()
     create_marks_table()
 
