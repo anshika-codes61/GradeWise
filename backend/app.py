@@ -688,7 +688,7 @@ def login():
 @app.route("/logout")
 def logout():
     session.clear() #session.clear() removes all stored information of current session
-    return redirect(url_for("login"))
+    return redirect(url_for("home"))
 
 # Run the application
 if __name__ == "__main__":
