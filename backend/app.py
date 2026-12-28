@@ -613,7 +613,7 @@ def prevent_cache(response):
 - POST = Sends Registration Page.'''
 
 
-# Registration route
+# Registration Route
 @app.route("/register", methods=["GET", "POST"])
 def register():
 
@@ -629,20 +629,25 @@ def register():
         if not name or not email or not password:
             return "Please fill all the fields!"
 
-        hashed_password = generate_password_hash(password) #generate_password_hash() generates secure hash of password.
-                                                            # at the time of Registration.
+        hashed_password = generate_password_hash(password)
 
         conn = get_db_connection()
 
         try:
-            conn.execute(
+            cursor = conn.execute(
                 "INSERT INTO users (name, email, password) VALUES (?, ?, ?)",
                 (name, email, hashed_password)
             )
 
             conn.commit()
 
-            return f"Welcome {name}! Your account has been created."
+            session["user_id"] = cursor.lastrowid # Gets the ID of the newly created student account and stores it in the session.
+            session["user_name"] = name # Stores the student's name in the session.
+
+            return redirect(url_for("dashboard")) # Automatically takes the newly registered student to their dashboard.
+                                                  #Why cursor.lastrowid? 
+                                                  #When SQLite inserts a new user, it generates a unique ID. lastrowid gives us that newly generated ID.
+             
 
         except sqlite3.IntegrityError:
             return "This email is already registered!"

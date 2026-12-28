@@ -929,3 +929,25 @@ header p {
         flex-direction: column;
     }
 }
+
+/* Welcome Header */
+
+.welcome-header {
+    background: linear-gradient(135deg, #30245f, #6c4ab6);
+    padding: 30px;
+    border-radius: 18px;
+    margin-bottom: 30px;
+    color: white;
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
+}
+
+.welcome-text h1 {
+    font-size: 28px;
+    margin-bottom: 10px;
+}
+
+.welcome-text p {
+    font-size: 15px;
+    color: #e5dcff;
+    margin: 0;
+}

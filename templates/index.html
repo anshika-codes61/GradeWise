@@ -7,7 +7,7 @@
 
     <title>GradeWise | Dashboard</title>
 
-    <link rel="stylesheet" href="../static/css/style.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 
 <body>
@@ -34,9 +34,11 @@
         <!-- Main Content -->
         <main class="main-content">
 
-            <header>
-                <h1>Welcome Back!</h1>
-                <p>Track your academic performance in one place.</p>
+            <header class="welcome-header">
+                <div class="welcome-text">
+                    <h1>Welcome, {{ session.get('user_name') }}!</h1>
+                    <p>Your academic journey continues here. Keep learning, keep growing!</p>
+                </div>
             </header>
 
             <section class="overview">
