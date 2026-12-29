@@ -114,6 +114,11 @@ def select_semester():
     conn.commit()
     conn.close()
 
+    # Store selected semester in session
+    session["semester_id"] = semester[0]
+    session["semester_number"] = semester_number
+
+
     return jsonify({
         "message": "Semester selected successfully!",
         "semester_id": semester[0],
@@ -214,40 +219,64 @@ def dashboard():
     return render_template("index.html")
 
 
+@app.route("/semester-dashboard")
+def semester_dashboard():
+
+    if "user_id" not in session:
+        return redirect(url_for("home"))
+
+    if "semester_id" not in session:
+        return redirect(url_for("dashboard"))
+
+    return render_template("semester_dashboard.html")
+
+
+
 
 # Fetch subjects of logged-in student
+
 @app.route("/get-subjects")
-def get_subjects(): # To read subjects from database
+def get_subjects():
 
     if "user_id" not in session:
         return redirect(url_for("login"))
+
+    if "semester_id" not in session:
+        return jsonify({"error": "Please select a semester first!"}), 400
 
     conn = get_db_connection()
 
     subjects = conn.execute(
-        "SELECT * FROM subjects WHERE user_id = ?",
-        (session["user_id"],)
-    ).fetchall() # Returns records of all matching subjects
+        """
+        SELECT * FROM subjects
+        WHERE user_id = ? AND semester_id = ?
+        """,
+        (session["user_id"], session["semester_id"])
+    ).fetchall()
 
     conn.close()
 
     return jsonify([
-    {
-        "id": subject[0],
-        "user_id": subject[1],
-        "name": subject[2],
-        "code": subject[3],
-        "credits": subject[4]
-    }
-    for subject in subjects
-])
+        {
+            "id": subject[0],
+            "user_id": subject[1],
+            "name": subject[2],
+            "code": subject[3],
+            "credits": subject[4]
+        }
+        for subject in subjects
+    ])
 
 # Add subject for logged-in student
+
 @app.route("/add-subject", methods=["POST"])
-def add_subject(): # To save subject in database
+def add_subject():
 
     if "user_id" not in session:
         return redirect(url_for("login"))
+
+    if "semester_id" not in session:
+        return "Please select a semester first!"
 
     name = request.form.get("name")
     code = request.form.get("code")
@@ -271,10 +300,16 @@ def add_subject(): # To save subject in database
         conn.execute(
             """
             INSERT INTO subjects
-            (user_id, subject_name, subject_code, credits)
-            VALUES (?, ?, ?, ?)
+            (user_id, subject_name, subject_code, credits, semester_id)
+            VALUES (?, ?, ?, ?, ?)
             """,
-            (session["user_id"], name, code, credits) # This line ensures that the subject will be saved in currently logged in student
+            (
+                session["user_id"],
+                name,
+                code,
+                credits,
+                session["semester_id"]
+            )
         )
 
         conn.commit()
@@ -286,6 +321,169 @@ def add_subject(): # To save subject in database
 
     finally:
         conn.close()
+
+@app.route("/update-subject", methods=["POST"])
+def update_subject():
+
+    if "user_id" not in session:
+        return "Please login first!", 401
+
+    if "semester_id" not in session:
+        return "Please select a semester first!", 400
+
+    subject_id = request.form.get("subject_id")
+    name = request.form.get("name")
+    code = request.form.get("code")
+    credits = request.form.get("credits")
+
+    if not all([subject_id, name, code, credits]):
+        return "Please fill all fields!", 400
+
+    name = name.strip()
+    code = code.strip()
+
+    if not name or not code:
+        return "Subject name and code cannot be empty!", 400
+
+    try:
+        subject_id = int(subject_id)
+        credits = int(credits)
+
+        if credits < 1:
+            return "Credits must be at least 1!", 400
+
+    except ValueError:
+        return "Invalid subject details!", 400
+
+    conn = get_db_connection()
+
+    try:
+        result = conn.execute(
+            """
+            UPDATE subjects
+            SET subject_name = ?,
+                subject_code = ?,
+                credits = ?
+            WHERE id = ?
+            AND user_id = ?
+            AND semester_id = ?
+            """,
+            (
+                name,
+                code,
+                credits,
+                subject_id,
+                session["user_id"],
+                session["semester_id"]
+            )
+        )
+
+        if result.rowcount == 0:
+            return "Subject not found!", 404
+
+        conn.commit()
+
+        return "Subject updated successfully!"
+
+    except sqlite3.IntegrityError:
+        return "This subject code already exists!", 409
+
+    finally:
+        conn.close()
+
+@app.route("/move-subject", methods=["POST"])
+def move_subject():
+
+    if "user_id" not in session:
+        return "Please login first!", 401
+
+    if "semester_id" not in session:
+        return "Please select a semester first!", 400
+
+    subject_id = request.form.get("subject_id")
+    target_semester = request.form.get("target_semester")
+
+    if not subject_id or not target_semester:
+        return "Please provide subject and target semester!", 400
+
+    try:
+        subject_id = int(subject_id)
+        target_semester = int(target_semester)
+
+        if target_semester < 1 or target_semester > 6:
+            return "Invalid semester number!", 400
+
+    except ValueError:
+        return "Invalid details!", 400
+
+    if target_semester == session["semester_number"]:
+        return "Subject is already in this semester!", 400
+
+    conn = get_db_connection()
+
+    try:
+
+        # Check whether subject belongs to logged-in user
+        subject = conn.execute(
+            """
+            SELECT id FROM subjects
+            WHERE id = ?
+            AND user_id = ?
+            AND semester_id = ?
+            """,
+            (
+                subject_id,
+                session["user_id"],
+                session["semester_id"]
+            )
+        ).fetchone()
+
+        if subject is None:
+            return "Subject not found!", 404
+
+        # Create target semester if it does not exist
+        conn.execute(
+            """
+            INSERT OR IGNORE INTO semesters
+            (user_id, semester_number)
+            VALUES (?, ?)
+            """,
+            (session["user_id"], target_semester)
+        )
+
+        target = conn.execute(
+            """
+            SELECT id FROM semesters
+            WHERE user_id = ?
+            AND semester_number = ?
+            """,
+            (session["user_id"], target_semester)
+        ).fetchone()
+
+        # Move subject to target semester
+        conn.execute(
+            """
+            UPDATE subjects
+            SET semester_id = ?
+            WHERE id = ?
+            AND user_id = ?
+            """,
+            (
+                target[0],
+                subject_id,
+                session["user_id"]
+            )
+        )
+
+        conn.commit()
+
+        return "Subject moved successfully!"
+
+    except sqlite3.IntegrityError:
+        return "This subject code already exists in your account!", 409
+
+    finally:
+        conn.close()                 
 
 
 @app.route("/add-marks", methods=["POST"])
@@ -397,12 +595,103 @@ def calculate_grade(percentage):
     else:
         return "F", 0
 
+@app.route("/update-marks", methods=["POST"])
+def update_marks():
+
+    if "user_id" not in session:
+        return "Please login first!", 401
+
+    mark_id = request.form.get("mark_id")
+    subject_id = request.form.get("subject_id")
+    internal_marks = request.form.get("internal_marks")
+    internal_max = request.form.get("internal_max")
+    external_marks = request.form.get("external_marks")
+    external_max = request.form.get("external_max")
+
+    if not all([mark_id, subject_id, internal_marks, internal_max,
+                external_marks, external_max]):
+        return "Please fill all fields!", 400
+
+    try:
+        mark_id = int(mark_id)
+        subject_id = int(subject_id)
+
+        internal_marks = float(internal_marks)
+        internal_max = float(internal_max)
+        external_marks = float(external_marks)
+        external_max = float(external_max)
+
+        if min(internal_marks, internal_max,
+               external_marks, external_max) < 0:
+            return "Marks cannot be negative!", 400
+
+        if internal_max <= 0 or external_max <= 0:
+            return "Maximum marks must be greater than zero!", 400
+
+        if internal_marks > internal_max:
+            return "Internal marks cannot exceed maximum marks!", 400
+
+        if external_marks > external_max:
+            return "External marks cannot exceed maximum marks!", 400
+
+    except ValueError:
+        return "Invalid input!", 400
+
+    conn = get_db_connection()
+
+    try:
+        result = conn.execute(
+            """
+            UPDATE marks
+            SET subject_id = ?,
+                internal_marks = ?,
+                internal_max = ?,
+                external_marks = ?,
+                external_max = ?
+            WHERE id = ? AND user_id = ?
+            AND EXISTS (
+                SELECT 1 FROM subjects
+                WHERE subjects.id = ?
+                AND subjects.user_id = ?
+                AND subjects.semester_id = ?
+            )
+            """,
+            (
+                subject_id,
+                internal_marks,
+                internal_max,
+                external_marks,
+                external_max,
+                mark_id,
+                session["user_id"],
+                subject_id,
+                session["user_id"],
+                session["semester_id"]
+            )
+        )
+
+        if result.rowcount == 0:
+            return "Marks record or subject not found!", 404
+
+        conn.commit()
+        return "Marks updated successfully!"
+
+    except sqlite3.IntegrityError:
+        return "Marks already exist for this subject!", 409
+
+    finally:
+        conn.close()
+
+
 
 @app.route("/get-marks")
 def get_marks():
 
     if "user_id" not in session:
         return jsonify({"error": "Please login first!"}), 401
+
+    if "semester_id" not in session:
+        return jsonify({"error": "Please select a semester first!"}), 400
 
     conn = get_db_connection()
 
@@ -425,8 +714,9 @@ def get_marks():
         ON marks.subject_id = subjects.id
 
         WHERE marks.user_id = ?
+        AND subjects.semester_id = ?
         """,
-        (session["user_id"],)
+        (session["user_id"], session["semester_id"])
     ).fetchall()
 
     conn.close()
@@ -472,11 +762,15 @@ def get_marks():
 
     return jsonify(result)
 
+
 @app.route("/get-sgpa")
 def get_sgpa():
 
     if "user_id" not in session:
         return jsonify({"error": "Please login first!"}), 401
+
+    if "semester_id" not in session:
+        return jsonify({"error": "Please select a semester first!"}), 400
 
     conn = get_db_connection()
 
@@ -495,8 +789,9 @@ def get_sgpa():
         ON marks.subject_id = subjects.id
 
         WHERE marks.user_id = ?
+        AND subjects.semester_id = ?
         """,
-        (session["user_id"],)
+        (session["user_id"], session["semester_id"])
     ).fetchall()
 
     conn.close()
@@ -542,31 +837,46 @@ def delete_subject():
     if "user_id" not in session:
         return "Please login first!", 401
 
+    if "semester_id" not in session:
+        return "Please select a semester first!", 400
+
     subject_id = request.form.get("subject_id")
 
     if not subject_id:
         return "Subject ID is required!", 400
 
+    try:
+        subject_id = int(subject_id)
+    except ValueError:
+        return "Invalid subject ID!", 400
+
     conn = get_db_connection()
 
-    cursor = conn.execute(
-        """
-        DELETE FROM subjects
-        WHERE id = ? AND user_id = ?
-        """,
-        (subject_id, session["user_id"])
-    )
+    try:
+        cursor = conn.execute(
+            """
+            DELETE FROM subjects
+            WHERE id = ?
+            AND user_id = ?
+            AND semester_id = ?
+            """,
+            (
+                subject_id,
+                session["user_id"],
+                session["semester_id"]
+            )
+        )
 
-    conn.commit()
+        conn.commit()
 
-    if cursor.rowcount == 0:
+        if cursor.rowcount == 0:
+            return "Subject not found!", 404
+
+        return "Subject deleted successfully!"
+
+    finally:
         conn.close()
-        return "Subject not found!", 404
-
-    conn.close()
-
-    return "Subject deleted successfully!"
-
+        
 @app.route("/delete-marks", methods=["POST"])
 def delete_marks():
 

@@ -5,6 +5,8 @@ const subjectTableBody = document.getElementById("subjectTableBody");
 
 // Load previously saved subjects
 let subjects = [];
+let editingMarkId = null;
+let editingSubjectId = null;
 
 
 // Function to save subjects
@@ -28,6 +30,8 @@ async function loadSubjects() { /*function ko asynchronous banata hai, taaki ser
 function displaySubjects() {
 
     subjectTableBody.innerHTML = "";
+
+    
     
     // Update Marks Management subject dropdown
 const marksSubjectDropdown = document.getElementById("marksSubject");
@@ -44,6 +48,12 @@ subjects.forEach(function(subject) {
 });
 
     document.getElementById("totalSubjects").textContent = subjects.length;
+    // Calculate total credits of current semester
+const totalCredits = subjects.reduce(function(total, subject) {
+    return total + Number(subject.credits);
+}, 0);
+
+document.getElementById("totalCredits").textContent = totalCredits;
 
     subjects.forEach(function(subject, index) {
 
@@ -59,7 +69,102 @@ subjects.forEach(function(subject) {
         creditsCell.textContent = subject.credits;
 
         const actionCell = document.createElement("td");
+        actionCell.className = "action-cell";
 
+        // Create Edit button
+const editButton = document.createElement("button");
+
+editButton.textContent = "Edit";
+editButton.className = "edit-btn";
+editButton.type = "button";
+
+editButton.addEventListener("click", function() {
+
+    editingSubjectId = subject.id;
+
+    document.getElementById("subjectName").value = subject.name;
+    document.getElementById("subjectCode").value = subject.code;
+    document.getElementById("subjectCredits").value = subject.credits;
+
+    document.getElementById("subjectSubmitBtn").textContent = "Update Subject";
+
+    document.getElementById("cancelSubjectEditBtn").hidden = false;
+
+}); 
+
+// Create Move button
+const moveButton = document.createElement("button");
+
+moveButton.textContent = "Move";
+moveButton.className = "move-btn";
+moveButton.type = "button";
+
+moveButton.addEventListener("click", async function() {
+
+    const targetSemester = prompt(
+        "Enter the semester number (1 to 6) where you want to move this subject:"
+    );
+
+    // Cancel clicked
+    if (targetSemester === null) {
+        return;
+    }
+
+    // Empty input
+    if (targetSemester.trim() === "") {
+        alert("Please enter a semester number.");
+        return;
+    }
+
+    const semesterNumber = Number(targetSemester);
+
+    if (!Number.isInteger(semesterNumber) ||
+        semesterNumber < 1 ||
+        semesterNumber > 6) {
+
+        alert("Please enter a valid semester number from 1 to 6.");
+        return;
+    }
+
+    const confirmMove = confirm(
+        `Are you sure you want to move ${subject.name} to Semester ${semesterNumber}?`
+    );
+
+    if (!confirmMove) {
+        return;
+    }
+
+    const response = await fetch("/move-subject", {
+
+        method: "POST",
+
+        headers: {
+            "Content-Type": "application/x-www-form-urlencoded"
+        },
+
+        body: new URLSearchParams({
+            subject_id: subject.id,
+            target_semester: semesterNumber
+        })
+
+    });
+
+    const result = await response.text();
+
+    if (!response.ok) {
+        alert(result);
+        return;
+    }
+
+    await loadSubjects();
+    await loadMarks();
+    await loadSGPA();
+
+    alert(result);
+
+});
+
+    
         const deleteButton = document.createElement("button");
         deleteButton.textContent = "Delete";
         deleteButton.className = "delete-btn";
@@ -67,6 +172,13 @@ subjects.forEach(function(subject) {
 
         
         deleteButton.addEventListener("click", async function() {
+            const confirmDelete = confirm(
+    `Are you sure you want to delete ${subject.name}? Its marks will also be deleted.`
+);
+
+if (!confirmDelete) {
+    return;
+}
 
     const response = await fetch("/delete-subject", {
 
@@ -90,11 +202,15 @@ subjects.forEach(function(subject) {
     }
 
     await loadSubjects();
+    await loadMarks();
+await loadSGPA();
+
 
     alert("Subject deleted successfully!");
 
 });
-
+        actionCell.appendChild(editButton);
+        actionCell.appendChild(moveButton);
         actionCell.appendChild(deleteButton);
 
         newRow.appendChild(nameCell);
@@ -105,8 +221,9 @@ subjects.forEach(function(subject) {
         subjectTableBody.appendChild(newRow);
 
     });
-
 }
+
+
 
 // Handle form submission
 subjectForm.addEventListener("submit", async function(event) {
@@ -117,8 +234,6 @@ subjectForm.addEventListener("submit", async function(event) {
     const subjectCode = document.getElementById("subjectCode").value.trim();
     const subjectCredits = Number(document.getElementById("subjectCredits").value);
 
-
-    // Validate subject information
     if (subjectName === "" || subjectCode === "") {
         alert("Please fill in all subject details.");
         return;
@@ -129,46 +244,73 @@ subjectForm.addEventListener("submit", async function(event) {
         return;
     }
 
+    // Decide Add or Update
+    const url = editingSubjectId === null
+        ? "/add-subject"
+        : "/update-subject";
 
-    // Send subject data to Flask
-    const response = await fetch("/add-subject", {
+    const formData = {
+        name: subjectName,
+        code: subjectCode,
+        credits: subjectCredits
+    };
 
+    // Include subject ID only during editing
+    if (editingSubjectId !== null) {
+        formData.subject_id = editingSubjectId;
+    }
+
+    const response = await fetch(url, {
         method: "POST",
-
         headers: {
             "Content-Type": "application/x-www-form-urlencoded"
         },
-
-        body: new URLSearchParams({ /* Converting Form data in request format */
-            name: subjectName,
-            code: subjectCode,
-            credits: subjectCredits
-        })
-
+        body: new URLSearchParams(formData)
     });
 
+    const result = await response.text();
 
-    // Get response from Flask
-    const result = await response.text(); /* To read Flask response */
-
-
-    if (result !== "Subject added successfully!") {
+    if (!response.ok) {
         alert(result);
         return;
     }
 
+    // Refresh updated data
+await loadSubjects();
+await loadMarks();
+await loadSGPA();
 
-    // Clear form
+
+    // Reset form and editing mode
+subjectForm.reset();
+editingSubjectId = null;
+
+document.getElementById("subjectSubmitBtn").textContent = "Add Subject";
+document.getElementById("cancelSubjectEditBtn").hidden = true;
+
+alert(result);
+
+    
+});
+
+const cancelSubjectEditBtn = document.getElementById("cancelSubjectEditBtn");
+
+cancelSubjectEditBtn.addEventListener("click", function() {
+
+    // Clear all subject form fields
     subjectForm.reset();
 
+    // Exit editing mode
+    editingSubjectId = null; // JavaScript dobara Add Subject mode mein aa jayega.
 
-    // Load updated subjects from database
-    await loadSubjects(); /* To bring updated list from database */
+    // Restore Add Subject button
+    document.getElementById("subjectSubmitBtn").textContent = "Add Subject";
 
-    console.log("Subject saved successfully!");
-    alert("Subject added successfully!");
+    // Hide Cancel Edit button
+    cancelSubjectEditBtn.hidden = true;
 
 });
+
 // Display saved subjects when page loads
 displaySubjects();
 
@@ -181,12 +323,13 @@ const marksTableBody = document.getElementById("marksTableBody");
 let marksRecords = [];
 
 // Load marks from Flask backend
-async function loadMarks() {
-    const response = await fetch("/get-marks");
+async function loadMarks() { // Ye asynchronous function hai. Iska kaam server se marks lana hai.
+    const response = await fetch("/get-marks"); // Yahan browser Flask backend ke /get-marks route ko request bhejta hai.
 
-    marksRecords = await response.json();
+    marksRecords = await response.json(); // Backend se aaya JSON data JavaScript object/array mein convert hota hai.
 
     displayMarks();
+    renderPerformanceChart(); // Create Graphs
 }
 
 async function loadSGPA() {
@@ -209,8 +352,11 @@ async function loadSGPA() {
 
 function displayMarks() {
 
-    marksTableBody.innerHTML = "";
 
+
+
+    marksTableBody.innerHTML = "";
+    
     marksRecords.forEach(function(record) {
 
         const newRow = document.createElement("tr");
@@ -244,6 +390,28 @@ function displayMarks() {
 
         const actionCell = document.createElement("td");
 
+        const editButton = document.createElement("button");
+
+editButton.textContent = "Edit";
+editButton.className = "edit-btn";
+editButton.type = "button";
+
+editButton.addEventListener("click", function() {
+
+    editingMarkId = record.id;
+
+    document.getElementById("marksSubject").value = record.subject_id;
+    document.getElementById("internalMarks").value = record.internal_marks;
+    document.getElementById("internalMax").value = record.internal_max;
+    document.getElementById("externalMarks").value = record.external_marks;
+    document.getElementById("externalMax").value = record.external_max;
+
+    document.getElementById("saveMarksBtn").textContent = "Update Marks";
+
+    document.getElementById("cancelEditBtn").style.display = "inline-block";
+
+});
+
         const deleteButton = document.createElement("button");
         deleteButton.textContent = "Delete";
         deleteButton.className = "delete-btn";
@@ -272,7 +440,10 @@ function displayMarks() {
             alert("Marks deleted successfully!");
         });
 
+        actionCell.appendChild(editButton);
         actionCell.appendChild(deleteButton);
+
+
 
         newRow.appendChild(subjectCell);
         newRow.appendChild(internalCell);
@@ -288,6 +459,8 @@ function displayMarks() {
     });
 }
 
+
+
 // Display saved marks when page loads
 loadMarks();
 
@@ -297,16 +470,18 @@ marksForm.addEventListener("submit", async function(event) {
 
     event.preventDefault();
 
-    // Get entered values
     const subjectCode = document.getElementById("marksSubject").value;
+
     const selectedSubject = subjects.find(function(subject) {
         return subject.code === subjectCode;
-});
+    });
 
-if (!selectedSubject) {
-    alert("Please select a valid subject.");
-    return;
-}
+    
+
+    if (!selectedSubject) {
+        alert("Please select a valid subject.");
+        return;
+    }
 
     const internalMarks = Number(document.getElementById("internalMarks").value);
     const internalMax = Number(document.getElementById("internalMax").value);
@@ -314,7 +489,6 @@ if (!selectedSubject) {
     const externalMarks = Number(document.getElementById("externalMarks").value);
     const externalMax = Number(document.getElementById("externalMax").value);
 
-    // Validate marks
     if (!subjectCode) {
         alert("Please select a subject.");
         return;
@@ -335,21 +509,30 @@ if (!selectedSubject) {
         return;
     }
 
-    
+    // Decide whether to Add or Update marks
+    const url = editingMarkId === null
+        ? "/add-marks"
+        : "/update-marks";
 
-    // Send marks to Flask backend
-    const response = await fetch("/add-marks", {
+    const formData = {
+        subject_id: selectedSubject.id,
+        internal_marks: internalMarks,
+        internal_max: internalMax,
+        external_marks: externalMarks,
+        external_max: externalMax
+    };
+
+    // Add mark ID only when editing
+    if (editingMarkId !== null) {
+        formData.mark_id = editingMarkId;
+    }
+
+    const response = await fetch(url, {
         method: "POST",
         headers: {
             "Content-Type": "application/x-www-form-urlencoded"
         },
-        body: new URLSearchParams({
-            subject_id: selectedSubject.id,
-            internal_marks: internalMarks,
-            internal_max: internalMax,
-            external_marks: externalMarks,
-            external_max: externalMax
-        })
+        body: new URLSearchParams(formData)
     });
 
     const result = await response.text();
@@ -359,15 +542,167 @@ if (!selectedSubject) {
         return;
     }
 
-    // Reload marks from database
     await loadMarks();
+await loadSGPA();
 
-    // Clear form
+// Clear form
+marksForm.reset();
+
+// Exit editing mode
+editingMarkId = null;
+
+// Restore Save Marks button
+document.getElementById("saveMarksBtn").textContent = "Save Marks";
+
+// Hide Cancel Edit button
+document.getElementById("cancelEditBtn").style.display = "none";
+
+alert(result);
+});
+
+document.getElementById("cancelEditBtn").addEventListener("click", function() {
+
     marksForm.reset();
 
-    alert("Marks saved successfully!");
+    editingMarkId = null;
+
+    document.getElementById("saveMarksBtn").textContent = "Save Marks";
+
+    document.getElementById("cancelEditBtn").style.display = "none";
 
 });
 
 loadSubjects();
 loadSGPA();
+
+// Select Semester
+
+
+async function selectSemester(semesterNumber) {
+
+    const response = await fetch("/select-semester", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/x-www-form-urlencoded"
+        },
+        body: new URLSearchParams({
+            semester_number: semesterNumber
+        })
+    });
+
+    const result = await response.json();
+
+    if (!response.ok) {
+        alert(result.error || "Unable to select semester.");
+        return;
+    }
+
+    // Open the selected semester dashboard
+    window.location.href = "/semester-dashboard"; // Ye browser ko naye dashboard URL par le jaati hai.
+}
+
+
+function renderPerformanceChart() {
+
+    const chart = document.getElementById("performanceChart");
+
+    // Clear previous graph
+    chart.innerHTML = "";
+
+    // Show message when no marks are available
+    if (!marksRecords || marksRecords.length === 0) {
+
+        chart.innerHTML = `
+            <div class="chart-placeholder">
+                <span>📊</span>
+                <h3>Your performance graph will appear here</h3>
+                <p>Enter subject marks to see your academic performance.</p>
+            </div>
+        `;
+
+        return;
+    }
+
+    // Create one bar for each subject
+    marksRecords.forEach(function(record) { // forEach() array ke har record par ek-ek baar function execute karta hai.
+
+        const gradePoint = Number(record.grade_point); // Database se grade point retrieve hota hai aur Number() usko numerical value mein convert karta hai.
+
+        if (!Number.isFinite(gradePoint)) {
+            return;
+        }
+
+        const barItem = document.createElement("div");
+        barItem.className = "performance-bar-item"; // ek subject ke complete graph item ko arrange karega.
+
+        const value = document.createElement("span");
+        value.className = "performance-bar-value";// bar ke upar grade point show karega.
+        value.textContent = gradePoint;
+
+        const barTrack = document.createElement("div");
+        barTrack.className = "performance-bar-track";// bar ke peeche background track banayega.
+
+        const bar = document.createElement("div"); // JavaScript dynamically ek naya HTML div create karta hai.
+        bar.className = "performance-bar"; // actual  bar hai, jiska height JavaScript set karta hai.
+
+        // Grade point is displayed on a 10-point scale
+        const barHeight = Math.max( //Math.min(100, ...) height ko 100% se zyada hone se rokta hai.
+                                    //Math.max(0, ...) negative height ko rokta hai.
+0,
+            Math.min(100, (gradePoint / 10) * 100)
+        );
+
+        bar.style.height = barHeight + "%"; // Uski height set hoti hai
+
+        const subjectName = document.createElement("span");
+        subjectName.className = "performance-subject-name";
+        subjectName.textContent = record.subject;
+
+        barTrack.appendChild(bar);
+
+        barItem.appendChild(value);
+        barItem.appendChild(barTrack);
+        barItem.appendChild(subjectName);// bar ke neeche subject ka naam show karega.
+
+        chart.appendChild(barItem); // Naya bar graph container ke andar add ho jata hai.
+
+    });
+
+
+    // ===== Calculate Performance Insights =====
+
+    // Keep only records with valid grade points
+    const validRecords = marksRecords.filter(function(record) { // filter() valid grade points wale records select karta hai.
+        return Number.isFinite(Number(record.grade_point));
+    });
+
+    // If no valid grade points are available
+    if (validRecords.length === 0) {
+        document.getElementById("highestGradePoint").textContent = "--"; // textContent HTML ke andr values display krta hai
+        document.getElementById("topPerformingSubject").textContent = "--";
+        document.getElementById("analysedSubjects").textContent = "0";
+        return;
+    }
+
+    // Find the record with the highest grade point
+    const topRecord = validRecords.reduce(function(highest, current) {// reduce() reduce() highest grade point wala record find karta hai. 
+
+        if (Number(current.grade_point) > Number(highest.grade_point)) {
+            return current;
+        }
+
+        return highest;
+    });
+
+    // Display the calculated information
+    document.getElementById("highestGradePoint").textContent =
+        topRecord.grade_point;
+
+    document.getElementById("topPerformingSubject").textContent =
+        topRecord.subject;
+
+    document.getElementById("analysedSubjects").textContent =
+        validRecords.length;
+
+
+}

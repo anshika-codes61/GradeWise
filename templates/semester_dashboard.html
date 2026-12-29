@@ -1,0 +1,396 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>GradeWise | Semester Dashboard</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+    <div class="dashboard">
+
+        
+        <!-- Sidebar -->
+        <aside class="sidebar">
+
+            <div class="sidebar-brand">
+                <div class="brand-icon">🎓</div>
+                <h2>GradeWise</h2>
+                <p>Plan · Track · Excel</p>
+            </div>
+
+            <nav class="sidebar-nav">
+
+                <a href="#" class="active">
+                    <span>▦</span> Dashboard
+                </a>
+
+                <a href="#subjects-section">
+                    <span>▤</span> My Subjects
+                </a>
+
+                <a href="#marks-section">
+                    <span>♧</span> My Grades
+                </a>
+
+                <a href="#attendance-section">
+                    <span>▣</span> Attendance
+                </a>
+
+                <a href="#reports-section">
+                    <span>▤</span> Reports
+                </a>
+
+                <a href="#about-section">
+                    <span>ⓘ</span> About
+                </a>
+
+                <a href="/dashboard">
+                    <span>⇄</span> Change Semester
+                </a>
+
+                <a href="/logout" class="logout-link">
+                    <span>⇥</span> Logout
+                </a>
+
+            </nav>
+
+            <div class="sidebar-footer">
+                <p>Dream Big.</p>
+                <p>Achieve More.</p>
+            </div>
+
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+
+            <!-- Top Profile Bar -->
+            <header class="topbar">
+
+                <div class="profile-info">
+
+                    <label for="profilePhotoInput"
+                           class="profile-avatar"
+                           title="Choose profile photo">
+
+                        <span id="profileInitial">
+                            {{ session.get('user_name', 'Student')[0]|upper }}
+                        </span>
+
+                    </label>
+
+                    <input
+                        type="file"
+                        id="profilePhotoInput"
+                        accept="image/*"
+                        hidden
+                    >
+
+                    <div class="profile-text">
+                        <h2>
+                            Welcome, {{ session.get('user_name', 'Student') }} ✨
+                        </h2>
+
+                        <p>
+                            Keep going, you're doing great!
+                        </p>
+                    </div>
+
+                </div>
+
+                <div class="semester-info">
+                    Semester {{ session.get('semester_number') }}
+                </div>
+
+            </header>
+
+            <!-- Dashboard Hero Banner -->
+            <section class="welcome-header">
+
+                <div class="welcome-text">
+
+                    <h1>
+                        Semester {{ session.get('semester_number') }}
+                        Dashboard
+                    </h1>
+
+                    <p>
+                        Manage your subjects and track your academic performance.
+                    </p>
+
+                </div>
+
+                <div class="hero-message">
+                    You're one step closer to your goals!
+                </div>
+
+            </section>
+
+            
+<section class="overview">
+
+    <div class="card">
+        <div class="card-icon">📚</div>
+        <h3>Total Subjects</h3>
+        <p id="totalSubjects">0</p>
+        <span>Subjects in this semester</span>
+    </div>
+
+    <div class="card">
+        <div class="card-icon">🏆</div>
+        <h3>Current SGPA</h3>
+        <p id="sgpaValue">0.00</p>
+        <span>Semester performance</span>
+    </div>
+
+    <div class="card">
+        <div class="card-icon">🎓</div>
+        <h3>Total Credits</h3>
+        <p id="totalCredits">0</p>
+        <span>Credits registered</span>
+    </div>
+
+    <div class="card">
+    <div class="card-icon">📅</div>
+    <h3>Attendance</h3>
+    <p id="attendanceValue">--%</p>
+    <span>Attendance tracking coming soon</span>
+</div>
+
+</section>
+
+            
+<section class="performance" id="performance-section">
+
+    <div class="performance-header">
+
+        <div>
+            <span class="section-tag">YOUR ACADEMIC JOURNEY</span>
+            <h2>Academic Performance</h2>
+            <p>Understand your performance across subjects.</p>
+        </div>
+
+        <div class="performance-badge">
+            <span>✦</span> Performance Overview
+        </div>
+
+    </div>
+
+    <div class="performance-content">
+
+        <div class="chart-heading">
+            <h3>Grade Point Analysis</h3>
+            <span>Out of  10 . Current Semester</span>
+        </div>
+
+        <div class="performance-chart" id="performanceChart">
+
+            <div class="chart-placeholder">
+                <span>📊</span>
+                <h3>Your performance graph will appear here</h3>
+                <p>Enter subject marks to see your academic performance.</p>
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- Performance Insights -->
+    <div class="performance-insights">
+
+        <div class="insight-heading">
+            <span>✦</span>
+            <h3>Performance Insights</h3>
+        </div>
+
+        <div class="insight-grid">
+
+            <div class="insight-card">
+                <span>🏆</span>
+                <div>
+                    <p>Highest Grade Point</p>
+                    <h3 id="highestGradePoint">--</h3>
+                </div>
+            </div>
+
+            <div class="insight-card">
+                <span>⭐</span>
+                <div>
+                    <p>Top Performing Subject</p>
+                    <h3 id="topPerformingSubject">--</h3>
+                </div>
+            </div>
+
+            <div class="insight-card">
+                <span>📚</span>
+                <div>
+                    <p>Subjects Analysed</p>
+                    <h3 id="analysedSubjects">0</h3>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+
+    <div class="performance-note">
+        <span>💡</span>
+        <p>
+            Every subject tells a part of your academic story.
+            Keep tracking your progress and learning from your results.
+        </p>
+    </div>
+
+</section>
+
+
+            <!-- Subject Management Section -->
+            <section class="subjects-section" id="subjects-section">
+
+                <h2>My Subjects</h2>
+
+                <div class="subject-form">
+
+                    <h3>Add New Subject</h3>
+
+                    <form id="subjectForm">
+
+    <div class="form-group">
+        <label for="subjectName">Subject Name</label>
+        <input type="text" id="subjectName"
+            name="name" placeholder="Enter subject name" required>
+    </div>
+
+    <div class="form-group">
+        <label for="subjectCode">Subject Code</label>
+        <input type="text" id="subjectCode"
+            name="code" placeholder="Enter subject code" required>
+    </div>
+
+    <div class="form-group">
+        <label for="subjectCredits">Credits</label>
+        <input type="number" id="subjectCredits"
+            name="credits" placeholder="Enter credits"
+            min="1" required>
+    </div>
+
+    <button type="submit" id="subjectSubmitBtn">
+        Add Subject
+    </button>
+
+    <button type="button" id="cancelSubjectEditBtn" hidden>
+        Cancel Edit
+    </button>
+
+</form>
+                </div>
+
+                <div class="subject-list">
+
+                    <h3>My Subject List</h3>
+
+                    <table id="subjectTable">
+
+                        <thead>
+                            <tr>
+                                <th>Subject Name</th>
+                                <th>Subject Code</th>
+                                <th>Credits</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="subjectTableBody"></tbody>
+
+                    </table>
+
+                </div>
+
+            </section>
+
+            <!-- Marks Management Section -->
+            <section class="marks-section" id="marks-section">
+
+                <h2>Marks Management</h2>
+
+                <form id="marksForm">
+
+    <div class="form-group">
+        <label for="marksSubject">Select Subject</label>
+        <select id="marksSubject" required>
+            <option value="">Choose Subject</option>
+        </select>
+    </div>
+
+    <div class="form-group">
+        <label for="internalMarks">Internal Obtained Marks</label>
+        <input type="number" id="internalMarks" min="0" required>
+    </div>
+
+    <div class="form-group">
+        <label for="internalMax">Internal Maximum Marks</label>
+        <input type="number" id="internalMax" min="1" required>
+    </div>
+
+    <div class="form-group">
+        <label for="externalMarks">External Obtained Marks</label>
+        <input type="number" id="externalMarks" min="0" required>
+    </div>
+
+    <div class="form-group">
+        <label for="externalMax">External Maximum Marks</label>
+        <input type="number" id="externalMax" min="1" required>
+    </div>
+
+    <button type="submit" id="saveMarksBtn">Save Marks</button>
+
+    <button type="button" id="cancelEditBtn" style="display: none;"><!--display: none ki wajah se Cancel button initially hidden rahega.-->
+        
+        Cancel Edit
+    </button>
+
+</form>
+                <div class="marks-list">
+
+                    <h3>Saved Marks</h3>
+
+                    <table id="marksTable">
+
+                        <thead>
+                            <tr>
+                                <th>Subject</th>
+                                <th>Internal</th>
+                                <th>External</th>
+                                <th>Total</th>
+                                <th>Grade</th>
+                                <th>Grade Point</th>
+                                <th>Credits</th>
+                                <th>Credit Points</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="marksTableBody"></tbody>
+
+                    </table>
+
+                </div>
+
+            </section>
+
+        </main>
+
+    </div>
+
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+
+</body>
+</html>
