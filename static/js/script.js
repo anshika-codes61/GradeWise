@@ -21,6 +21,10 @@ async function loadSubjects() { /*function ko asynchronous banata hai, taaki ser
     subjects = await response.json(); /*await response.json() — server ke JSON response ko JavaScript data mein convert karta hai. */
 
     displaySubjects();
+    // Update total subjects in Academic Reports
+document.getElementById("reportSubjectCount").textContent =
+    subjects.length;
+    
 }
 
 
@@ -346,7 +350,10 @@ async function loadSGPA() {
     const sgpaValue = document.getElementById("sgpaValue");
 
     sgpaValue.textContent = data.sgpa.toFixed(2); // - calculated SGPA access karta hai and - .toFixed(2) SGPA ko 2 decimal places mein show karta hai.
-    }
+    // Update SGPA in Academic Reports
+document.getElementById("reportSGPA").textContent =
+    data.sgpa.toFixed(2);
+}
 
 // Function to display marks
 
@@ -698,6 +705,10 @@ function renderPerformanceChart() {
     document.getElementById("highestGradePoint").textContent =
         topRecord.grade_point;
 
+    // Update Highest Grade Point in Academic Reports
+document.getElementById("reportHighestGradePoint").textContent =
+    topRecord.grade_point;
+
     document.getElementById("topPerformingSubject").textContent =
         topRecord.subject;
 
@@ -706,3 +717,58 @@ function renderPerformanceChart() {
 
 
 }
+
+function viewSemesterReport() {
+
+    const sgpa = document.getElementById("reportSGPA").textContent;
+
+    alert( // alert shows message box on browser
+        "Semester Summary\n\n" +
+        "Current SGPA: " + sgpa
+    );
+}
+
+function viewSubjectReport() {
+
+    if (!subjects || subjects.length === 0) {
+        alert("No subjects have been added yet.");
+        return;
+    }
+
+    let report = "SUBJECT REPORT\n\n";
+
+    subjects.forEach(function(subject, index) {
+        console.log(subject);
+
+        report += (index + 1) + ". " +
+            subject.name +
+            "\nCredits: " + subject.credits +
+            "\n\n";
+    });
+
+    alert(report);
+}
+
+function viewPerformanceReport() {
+
+    if (!marksRecords || marksRecords.length === 0) {
+        alert("No performance data available yet.");
+        return;
+    }
+
+    let report = "PERFORMANCE REPORT\n\n";
+
+    marksRecords.forEach(function(record, index) {
+
+        report += (index + 1) + ". " +
+            record.subject +
+            "\nGrade: " + record.grade +
+            "\nGrade Point: " + record.grade_point +
+            "\nCredits: " + record.credits +
+            "\nCredit Points: " + record.credit_points +
+            "\n\n";
+    });
+
+    alert(report);
+}
+
