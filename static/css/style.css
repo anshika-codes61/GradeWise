@@ -2372,3 +2372,131 @@ table th:last-child {
 .dashboard .report-button:hover {
     background: #3D6FEA;
 }
+
+
+/* ================================
+   GRADEWISE CUSTOM MODAL
+================================ */
+
+.gw-modal-overlay[hidden] {
+    display: none;
+}
+
+.gw-modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+    background: rgba(10, 12, 18, 0.78);
+    backdrop-filter: blur(7px);
+}
+
+.gw-modal {
+    position: relative;
+    width: 100%;
+    max-width: 440px;
+    padding: 35px 28px 28px;
+    text-align: center;
+    color: #F4F5F7;
+    background: linear-gradient(145deg, #292D38, #17191F);
+    border: 1px solid rgba(84, 133, 255, 0.45);
+    border-radius: 18px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45),
+                0 0 25px rgba(84, 133, 255, 0.12);
+    animation: gwModalAppear 0.25s ease;
+}
+
+@keyframes gwModalAppear {
+    from {
+        opacity: 0;
+        transform: translateY(15px) scale(0.96);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.gw-modal-close {
+    position: absolute;
+    top: 12px;
+    right: 16px;
+    background: transparent;
+    border: none;
+    color: #AEB5C5;
+    font-size: 27px;
+    cursor: pointer;
+}
+
+.gw-modal-close:hover {
+    color: #FFFFFF;
+}
+
+.gw-modal-icon {
+    width: 58px;
+    height: 58px;
+    margin: 0 auto 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: rgba(84, 133, 255, 0.15);
+    color: #7FA2FF;
+    font-size: 27px;
+    font-weight: 700;
+}
+
+.gw-modal h2 {
+    margin-bottom: 12px;
+    font-size: 23px;
+    color: #FFFFFF;
+}
+
+.gw-modal p {
+    color: #C3C9D5;
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+#gwModalBody {
+    margin-top: 18px;
+    text-align: left;
+    color: #E5E8EF;
+}
+
+.gw-modal-actions {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 25px;
+}
+
+.gw-modal-actions button {
+    padding: 11px 20px;
+    border: none;
+    border-radius: 8px;
+    background: #5485FF;
+    color: white;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.gw-modal-actions button:hover {
+    background: #3D6FEA;
+}
+
+@media (max-width: 480px) {
+    .gw-modal {
+        padding: 32px 20px 24px;
+    }
+
+    .gw-modal h2 {
+        font-size: 20px;
+    }
+}

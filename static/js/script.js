@@ -175,15 +175,20 @@ moveButton.addEventListener("click", async function() {
         deleteButton.type = "button";
 
         
-        deleteButton.addEventListener("click", async function() {
-            const confirmDelete = confirm(
-    `Are you sure you want to delete ${subject.name}? Its marks will also be deleted.`
-);
+   deleteButton.addEventListener("click", async function() {
 
-if (!confirmDelete) {
-    return;
-}
+    // Ask for confirmation using GradeWise custom modal
+    const confirmDelete = await showGWConfirm(
+        "Delete Subject?",
+        `Are you sure you want to delete ${subject.name}? Its marks will also be deleted.`
+    );
 
+    // Stop if user cancels
+    if (!confirmDelete) {
+        return;
+    }
+
+    // Send delete request to Flask backend
     const response = await fetch("/delete-subject", {
 
         method: "POST",
@@ -200,17 +205,43 @@ if (!confirmDelete) {
 
     const result = await response.text();
 
+    // Show error if deletion fails
     if (result !== "Subject deleted successfully!") {
-        alert(result);
+
+        showGWModal(
+            "Unable to Delete Subject",
+            result,
+            "error"
+        );
+
+        setGWModalActions([
+            {
+                text: "OK",
+                action: closeGWModal
+            }
+        ]);
+
         return;
     }
 
+    // Refresh subject, marks and SGPA data
     await loadSubjects();
     await loadMarks();
-await loadSGPA();
+    await loadSGPA();
 
+    // Show success message
+    showGWModal(
+        "Subject Deleted",
+        "Subject deleted successfully!",
+        "success"
+    );
 
-    alert("Subject deleted successfully!");
+    setGWModalActions([
+        {
+            text: "OK",
+            action: closeGWModal
+        }
+    ]);
 
 });
         actionCell.appendChild(editButton);
@@ -230,6 +261,7 @@ await loadSGPA();
 
 
 // Handle form submission
+// Handle Subject Add / Update
 subjectForm.addEventListener("submit", async function(event) {
 
     event.preventDefault();
@@ -238,20 +270,44 @@ subjectForm.addEventListener("submit", async function(event) {
     const subjectCode = document.getElementById("subjectCode").value.trim();
     const subjectCredits = Number(document.getElementById("subjectCredits").value);
 
+    // Validation: Empty fields
     if (subjectName === "" || subjectCode === "") {
-        alert("Please fill in all subject details.");
+
+        showGWModal(
+            "Missing Details",
+            "Please fill in all subject details.",
+            "warning"
+        );
+
+        setGWModalActions([
+            { text: "OK", action: closeGWModal }
+        ]);
+
         return;
     }
 
+    // Validation: Credits
     if (!Number.isInteger(subjectCredits) || subjectCredits < 1) {
-        alert("Credits must be a positive whole number.");
+
+        showGWModal(
+            "Invalid Credits",
+            "Credits must be a positive whole number.",
+            "warning"
+        );
+
+        setGWModalActions([
+            { text: "OK", action: closeGWModal }
+        ]);
+
         return;
     }
+
+    const isUpdating = editingSubjectId !== null;
 
     // Decide Add or Update
-    const url = editingSubjectId === null
-        ? "/add-subject"
-        : "/update-subject";
+    const url = isUpdating
+        ? "/update-subject"
+        : "/add-subject";
 
     const formData = {
         name: subjectName,
@@ -259,8 +315,7 @@ subjectForm.addEventListener("submit", async function(event) {
         credits: subjectCredits
     };
 
-    // Include subject ID only during editing
-    if (editingSubjectId !== null) {
+    if (isUpdating) {
         formData.subject_id = editingSubjectId;
     }
 
@@ -275,26 +330,43 @@ subjectForm.addEventListener("submit", async function(event) {
     const result = await response.text();
 
     if (!response.ok) {
-        alert(result);
+
+        showGWModal(
+            "Unable to Save Subject",
+            result,
+            "error"
+        );
+
+        setGWModalActions([
+            { text: "OK", action: closeGWModal }
+        ]);
+
         return;
     }
 
-    // Refresh updated data
-await loadSubjects();
-await loadMarks();
-await loadSGPA();
+    // Refresh data
+    await loadSubjects();
+    await loadMarks();
+    await loadSGPA();
 
+    // Reset form
+    subjectForm.reset();
+    editingSubjectId = null;
 
-    // Reset form and editing mode
-subjectForm.reset();
-editingSubjectId = null;
+    document.getElementById("subjectSubmitBtn").textContent = "Add Subject";
+    document.getElementById("cancelSubjectEditBtn").hidden = true;
 
-document.getElementById("subjectSubmitBtn").textContent = "Add Subject";
-document.getElementById("cancelSubjectEditBtn").hidden = true;
+    // Success popup
+    showGWModal(
+        isUpdating ? "Subject Updated" : "Subject Added",
+        result,
+        "success"
+    );
 
-alert(result);
+    setGWModalActions([
+        { text: "OK", action: closeGWModal }
+    ]);
 
-    
 });
 
 const cancelSubjectEditBtn = document.getElementById("cancelSubjectEditBtn");
@@ -426,26 +498,72 @@ editButton.addEventListener("click", function() {
 
         deleteButton.addEventListener("click", async function() {
 
-            const response = await fetch("/delete-marks", {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/x-www-form-urlencoded"
-                },
-                body: new URLSearchParams({
-                    mark_id: record.id
-                })
-            });
+    // Ask for confirmation
+    const confirmDelete = await showGWConfirm(
+        "Delete Marks?",
+        `Are you sure you want to delete marks for ${record.subject}?`
+    );
 
-            const result = await response.text();
+    // Stop if user cancels
+    if (!confirmDelete) {
+        return;
+    }
 
-            if (!response.ok) {
-                alert(result);
-                return;
+    // Send delete request
+    const response = await fetch("/delete-marks", {
+
+        method: "POST",
+
+        headers: {
+            "Content-Type": "application/x-www-form-urlencoded"
+        },
+
+        body: new URLSearchParams({
+            mark_id: record.id
+        })
+
+    });
+
+    const result = await response.text();
+
+    // Show error
+    if (!response.ok) {
+
+        showGWModal(
+            "Unable to Delete Marks",
+            result,
+            "error"
+        );
+
+        setGWModalActions([
+            {
+                text: "OK",
+                action: closeGWModal
             }
+        ]);
 
-            await loadMarks();
-            alert("Marks deleted successfully!");
-        });
+        return;
+    }
+
+    // Refresh marks and SGPA
+    await loadMarks();
+    await loadSGPA();
+
+    // Show success message
+    showGWModal(
+        "Marks Deleted",
+        "Marks deleted successfully!",
+        "success"
+    );
+
+    setGWModalActions([
+        {
+            text: "OK",
+            action: closeGWModal
+        }
+    ]);
+
+});
 
         actionCell.appendChild(editButton);
         actionCell.appendChild(deleteButton);
@@ -473,20 +591,47 @@ loadMarks();
 
 // Handle Marks Form Submission
 
+
+// Handle Marks Add / Update
+
 marksForm.addEventListener("submit", async function(event) {
 
     event.preventDefault();
 
     const subjectCode = document.getElementById("marksSubject").value;
 
+    // Validation: Subject selection
+    if (!subjectCode) {
+
+        showGWModal(
+            "Subject Required",
+            "Please select a subject.",
+            "warning"
+        );
+
+        setGWModalActions([
+            { text: "OK", action: closeGWModal }
+        ]);
+
+        return;
+    }
+
     const selectedSubject = subjects.find(function(subject) {
         return subject.code === subjectCode;
     });
 
-    
-
     if (!selectedSubject) {
-        alert("Please select a valid subject.");
+
+        showGWModal(
+            "Invalid Subject",
+            "Please select a valid subject.",
+            "warning"
+        );
+
+        setGWModalActions([
+            { text: "OK", action: closeGWModal }
+        ]);
+
         return;
     }
 
@@ -496,30 +641,49 @@ marksForm.addEventListener("submit", async function(event) {
     const externalMarks = Number(document.getElementById("externalMarks").value);
     const externalMax = Number(document.getElementById("externalMax").value);
 
-    if (!subjectCode) {
-        alert("Please select a subject.");
-        return;
-    }
-
+    // Validation: Maximum marks
     if (internalMax <= 0 || externalMax <= 0) {
-        alert("Maximum marks must be greater than zero.");
+
+        showGWModal(
+            "Invalid Maximum Marks",
+            "Maximum marks must be greater than zero.",
+            "warning"
+        );
+
+        setGWModalActions([
+            { text: "OK", action: closeGWModal }
+        ]);
+
         return;
     }
 
+    // Validation: Obtained marks
     if (
         internalMarks < 0 ||
         externalMarks < 0 ||
         internalMarks > internalMax ||
         externalMarks > externalMax
     ) {
-        alert("Obtained marks cannot exceed maximum marks.");
+
+        showGWModal(
+            "Invalid Marks",
+            "Obtained marks cannot exceed maximum marks.",
+            "warning"
+        );
+
+        setGWModalActions([
+            { text: "OK", action: closeGWModal }
+        ]);
+
         return;
     }
 
-    // Decide whether to Add or Update marks
-    const url = editingMarkId === null
-        ? "/add-marks"
-        : "/update-marks";
+    const isUpdating = editingMarkId !== null;
+
+    // Decide Add or Update
+    const url = isUpdating
+        ? "/update-marks"
+        : "/add-marks";
 
     const formData = {
         subject_id: selectedSubject.id,
@@ -529,8 +693,7 @@ marksForm.addEventListener("submit", async function(event) {
         external_max: externalMax
     };
 
-    // Add mark ID only when editing
-    if (editingMarkId !== null) {
+    if (isUpdating) {
         formData.mark_id = editingMarkId;
     }
 
@@ -545,26 +708,42 @@ marksForm.addEventListener("submit", async function(event) {
     const result = await response.text();
 
     if (!response.ok) {
-        alert(result);
+
+        showGWModal(
+            "Unable to Save Marks",
+            result,
+            "error"
+        );
+
+        setGWModalActions([
+            { text: "OK", action: closeGWModal }
+        ]);
+
         return;
     }
 
+    // Refresh data
     await loadMarks();
-await loadSGPA();
+    await loadSGPA();
 
-// Clear form
-marksForm.reset();
+    // Reset form
+    marksForm.reset();
+    editingMarkId = null;
 
-// Exit editing mode
-editingMarkId = null;
+    document.getElementById("saveMarksBtn").textContent = "Save Marks";
+    document.getElementById("cancelEditBtn").style.display = "none";
 
-// Restore Save Marks button
-document.getElementById("saveMarksBtn").textContent = "Save Marks";
+    // Success popup
+    showGWModal(
+        isUpdating ? "Marks Updated" : "Marks Added",
+        result,
+        "success"
+    );
 
-// Hide Cancel Edit button
-document.getElementById("cancelEditBtn").style.display = "none";
+    setGWModalActions([
+        { text: "OK", action: closeGWModal }
+    ]);
 
-alert(result);
 });
 
 document.getElementById("cancelEditBtn").addEventListener("click", function() {
@@ -771,4 +950,145 @@ function viewPerformanceReport() {
 
     alert(report);
 }
+
+
+// =====================================
+// GRADEWISE CUSTOM MODAL FUNCTIONS
+// =====================================
+
+// Function to open the custom modal
+function showGWModal(title, message, type = "info") { // opens pop-up
+
+    const overlay = document.getElementById("gwModalOverlay");
+    const modalTitle = document.getElementById("gwModalTitle");
+    const modalMessage = document.getElementById("gwModalMessage");
+    const modalIcon = document.getElementById("gwModalIcon");
+
+    // Set popup content
+    modalTitle.textContent = title;
+    modalMessage.textContent = message;
+
+    // Set icon according to message type
+    if (type === "success") {
+        modalIcon.textContent = "✓";
+    } 
+    else if (type === "error") {
+        modalIcon.textContent = "!";
+    } 
+    else if (type === "warning") {
+        modalIcon.textContent = "⚠";
+    } 
+    else {
+        modalIcon.textContent = "ℹ";
+    }
+
+    // Show the modal
+    overlay.hidden = false;
+}
+
+
+function setGWModalActions(buttons) {
+
+    const actionsContainer = document.getElementById("gwModalActions");
+
+    // Remove previously created buttons
+    actionsContainer.innerHTML = "";
+
+    // Create new buttons
+    buttons.forEach(function(button) {
+
+        const newButton = document.createElement("button");
+
+        newButton.type = "button";
+        newButton.textContent = button.text;
+
+        newButton.addEventListener("click", function() {
+
+            if (button.action) {
+                button.action();
+            }
+
+        });
+
+        actionsContainer.appendChild(newButton); // button ko pop-up ke andr add krta hai
+
+    });
+
+}
+
+
+let gwModalResolver = null;
+// Function to close the custom modal
+function closeGWModal(result = false) {
+
+    const overlay = document.getElementById("gwModalOverlay");
+
+    overlay.hidden = true;
+
+    // Agar confirmation pending hai, toh uska result return karo
+    if (gwModalResolver) {
+        gwModalResolver(result);
+        gwModalResolver = null;
+    }
+
+}
+
+function showGWConfirm(title, message) {
+
+    return new Promise(function(resolve) {
+
+        // Confirmation ka result temporarily save karo
+        gwModalResolver = resolve;
+
+        showGWModal(title, message, "warning");
+
+        // Confirmation ke buttons create karo
+        setGWModalActions([
+
+            {
+                text: "Cancel",
+                action: function() {
+                    closeGWModal(false);
+                }
+            },
+
+            {
+                text: "Confirm",
+                action: function() {
+                    closeGWModal(true);
+                }
+            }
+
+        ]);
+
+    });
+
+}
+
+
+// Close modal when close button is clicked
+document.getElementById("gwModalClose").addEventListener("click", function() {
+    closeGWModal(false);
+});
+
+
+// Close modal when user clicks outside the popup
+document.getElementById("gwModalOverlay").addEventListener("click", function(event) {
+
+    if (event.target === this) {
+        closeGWModal();
+    }
+
+});
+
+
+// Close modal when Escape key is pressed
+document.addEventListener("keydown", function(event) {
+
+    if (event.key === "Escape") {
+        closeGWModal();
+    }
+
+});
+
 

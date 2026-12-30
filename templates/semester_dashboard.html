@@ -461,7 +461,38 @@
 
     </div>
 
-    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+    
+
+    <!-- GradeWise Custom Modal -->
+<div id="gwModalOverlay" class="gw-modal-overlay" hidden> <!-- Covers Bg-->
+
+    <div class="gw-modal" role="dialog" aria-modal="true"> <!--Actual Pop-up window-->
+
+        <button
+            type="button"
+            class="gw-modal-close"
+            id="gwModalClose">
+            &times;
+        </button> <!-- Modal close button-->
+
+        <div class="gw-modal-icon" id="gwModalIcon"> <!--Success/ error/confirmation icon-->
+            ✓
+        </div>
+
+        <h2 id="gwModalTitle">Notification</h2> <!--Pop-up heading-->
+
+        <p id="gwModalMessage"></p>
+
+        <div id="gwModalBody"></div> <!--Detailed report or input field-->
+
+        <div class="gw-modal-actions" id="gwModalActions"> <!--ok,cancel,delete,print like buttons-->
+        </div>
+
+    </div>
+
+</div>
+
+<script src="{{ url_for('static', filename='js/script.js') }}"></script>
 
 </body>
 </html>
