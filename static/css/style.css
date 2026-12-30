@@ -2391,7 +2391,8 @@ table th:last-child {
     align-items: center;
     padding: 20px;
     background: rgba(10, 12, 18, 0.78);
-    backdrop-filter: blur(7px);
+    backdrop-filter: none;
+-webkit-backdrop-filter: none;
 }
 
 .gw-modal {
@@ -2543,3 +2544,918 @@ table th:last-child {
 #targetSemesterInput::-webkit-outer-spin-button {
     opacity: 1;
 }
+
+
+/* =====================================
+   GradeWise - Performance Report Design
+===================================== */
+
+.gw-performance-report {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    width: 100%;
+}
+
+.gw-report-section-heading {
+    color: #B9C8FF;
+    font-size: 17px;
+    font-weight: 600;
+    margin: 4px 0;
+}
+
+.gw-performance-report .gw-report-item {
+    background: #292D38;
+    border: 1px solid #414858;
+    border-radius: 12px;
+    padding: 16px;
+    margin: 0;
+    transition: border-color 0.25s ease;
+}
+
+.gw-performance-report .gw-report-item:hover {
+    border-color: #5485FF;
+}
+
+.gw-report-subject-name {
+    color: #F4F5F7;
+    font-size: 15px;
+    font-weight: 600;
+    margin: 0 0 14px;
+}
+
+.gw-report-details {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.gw-report-detail-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #414858;
+}
+
+.gw-report-detail-row:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+}
+
+.gw-report-detail-row span {
+    color: #AAB1C2;
+    font-size: 13px;
+}
+
+.gw-report-detail-row strong {
+    color: #F4F5F7;
+    font-size: 14px;
+    text-align: right;
+}
+
+/* =====================================
+   GradeWise - Modal Report Scrolling
+===================================== */
+
+.gw-modal {
+    max-height: 85vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+#gwModalBody {
+    max-height: 55vh;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-right: 6px;
+}
+
+/* =====================================
+   GradeWise - Semester Summary Report
+===================================== */
+
+.gw-semester-report {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    width: 100%;
+}
+
+.gw-semester-report-section {
+    background: #292D38;
+    border: 1px solid #414858;
+    border-radius: 12px;
+    padding: 16px;
+}
+
+.gw-report-description {
+    color: #AAB1C2;
+    font-size: 13px;
+    margin: 8px 0 0;
+    line-height: 1.5;
+}
+
+.gw-semester-sgpa-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 20px;
+    border: 1px solid #5485FF;
+    border-radius: 12px;
+    background: linear-gradient(
+        135deg,
+        #292D38,
+        #202B46
+    );
+}
+
+.gw-semester-sgpa-card span {
+    color: #B9C8FF;
+    font-size: 14px;
+}
+
+.gw-semester-sgpa-card strong {
+    color: #F4F5F7;
+    font-size: 32px;
+    font-weight: 700;
+}
+
+/* =====================================
+   GradeWise - Subject Report Design
+===================================== */
+
+.gw-subject-report {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    width: 100%;
+}
+
+.gw-subject-report-summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 16px;
+    background: #202B46;
+    border: 1px solid #5485FF;
+    border-radius: 10px;
+}
+
+.gw-subject-report-summary span {
+    color: #B9C8FF;
+    font-size: 14px;
+}
+
+.gw-subject-report-summary strong {
+    color: #F4F5F7;
+    font-size: 20px;
+}
+
+.gw-subject-report-card {
+    background: #292D38;
+    border: 1px solid #414858;
+    border-radius: 12px;
+    padding: 16px;
+    transition: border-color 0.25s ease;
+}
+
+.gw-subject-report-card:hover {
+    border-color: #5485FF;
+}
+
+.gw-subject-report-card .gw-report-subject-name {
+    margin: 0 0 14px;
+    color: #F4F5F7;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.gw-subject-credits-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding-top: 10px;
+    border-top: 1px solid #414858;
+}
+
+.gw-subject-credits-row span {
+    color: #AAB1C2;
+    font-size: 13px;
+}
+
+.gw-subject-credits-row strong {
+    color: #B9C8FF;
+    font-size: 14px;
+}
+
+/* =====================================
+   GradeWise - Print Friendly Reports
+===================================== */
+
+@media print {
+
+    body {
+        background: white !important;
+        color: black !important;
+        
+    }
+
+    @page {
+    size: A4 portrait;
+    margin: 15mm;
+}
+    
+    /* Hide other dashboard sections completely */
+body > :not(#gwModalOverlay) {
+    display: none !important;
+}
+
+/* Show only the report modal */
+#gwModalOverlay,
+#gwModalOverlay * {
+    visibility: visible !important;
+}
+    #gwModalOverlay {
+    position: static !important;
+    display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    background: white !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: visible !important;
+}
+
+    .gw-modal {
+        position: static !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        max-height: none !important;
+        overflow: visible !important;
+        background: white !important;
+        color: black !important;
+        border: none !important;
+        box-shadow: none !important;
+    }
+
+    .gw-modal-close,
+    #gwModalActions {
+        display: none !important;
+    }
+
+    #gwModalBody {
+        max-height: none !important;
+        overflow: visible !important;
+    }
+
+    .gw-report-item,
+    .gw-report-details,
+    .gw-subject-report-card,
+    .gw-subject-report-summary,
+    .gw-semester-report-section,
+    .gw-semester-sgpa-card {
+        background: white !important;
+        color: black !important;
+        border: 1px solid #cccccc !important;
+        break-inside: avoid;
+    }
+
+    .gw-modal h2,
+    .gw-modal h3,
+    .gw-modal h4,
+    .gw-modal p,
+    .gw-modal span,
+    .gw-modal strong {
+        color: black !important;
+    }
+}
+
+/* =====================================
+   GradeWise - Subject Management Theme
+===================================== */
+
+/* Add New Subject Card */
+
+.subject-form {
+    background: linear-gradient(
+        145deg,
+        #202638,
+        #171D2D
+    );
+
+    color: #F4F5F7;
+    padding: 25px;
+    border: 1px solid #343F58;
+    border-radius: 16px;
+
+    box-shadow: 0 8px 25px rgba(10, 18, 40, 0.15);
+
+    max-width: 100%;
+    transition: border-color 0.3s ease;
+}
+
+.subject-form:hover {
+    border-color: #5485FF;
+}
+
+.subject-form h3 {
+    color: #F4F5F7;
+    font-size: 19px;
+    margin-bottom: 22px;
+}
+
+.subject-form label {
+    color: #D7DCEC;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.subject-form input {
+    width: 100%;
+    background: #151B29;
+    color: #F4F5F7;
+
+    border: 1px solid #414C65;
+    border-radius: 8px;
+
+    padding: 12px;
+    font-size: 14px;
+
+    transition: 0.25s ease;
+}
+
+.subject-form input:focus {
+    outline: none;
+    border-color: #5485FF;
+    box-shadow: 0 0 0 3px rgba(84, 133, 255, 0.15);
+}
+
+.subject-form input::placeholder {
+    color: #8993A9;
+}
+
+.subject-form button {
+    background: linear-gradient(135deg, #5485FF, #3565D9);
+    color: white;
+
+    padding: 11px 22px;
+    border: none;
+    border-radius: 8px;
+
+    font-weight: 600;
+    cursor: pointer;
+
+    transition: 0.25s ease;
+}
+
+.subject-form button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(84, 133, 255, 0.3);
+}
+
+/* =====================================
+   GradeWise - Subject List Table
+===================================== */
+
+.subject-list {
+    margin-top: 25px;
+    padding: 22px;
+    background: linear-gradient(
+        145deg,
+        #202638,
+        #171D2D
+    );
+
+    border: 1px solid #343F58;
+    border-radius: 16px;
+
+    box-shadow: 0 8px 25px rgba(10, 18, 40, 0.15);
+    overflow-x: auto;
+}
+
+.subject-list h3 {
+    color: #F4F5F7;
+    font-size: 19px;
+    margin-bottom: 20px;
+}
+
+.subject-list table {
+    width: 100%;
+    border-collapse: collapse;
+    color: #E2E7F2;
+}
+
+.subject-list th,
+.subject-list td {
+    padding: 14px 12px;
+    text-align: left;
+    border-bottom: 1px solid #343F58;
+    font-size: 13px;
+}
+
+.subject-list th {
+    background: #29344A;
+    color: #B9C8FF;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.subject-list td {
+    background: transparent;
+    color: #E2E7F2;
+}
+
+.subject-list tbody tr {
+    transition: background 0.25s ease;
+}
+
+.subject-list tbody tr:hover td {
+    background: rgba(84, 133, 255, 0.08);
+}
+
+.subject-list tbody tr:last-child td {
+    border-bottom: none;
+}
+
+/* Subject action buttons */
+
+.subject-list .edit-btn {
+    background: #3565D9;
+}
+
+.subject-list .move-btn {
+    background: #6650B5;
+}
+
+.subject-list .delete-btn {
+    background: #B94B5A;
+}
+
+.subject-list .edit-btn:hover {
+    background: #5485FF;
+}
+
+.subject-list .move-btn:hover {
+    background: #8069D5;
+}
+
+.subject-list .delete-btn:hover {
+    background: #D45C6B;
+}
+
+/* =====================================
+   GradeWise - Marks Management Design
+===================================== */
+
+/* Main Marks Section */
+
+.marks-section {
+    margin-top: 25px;
+    padding: 25px;
+
+    background: linear-gradient(
+        145deg,
+        #202638,
+        #171D2D
+    );
+
+    border: 1px solid #343F58;
+    border-radius: 16px;
+
+    box-shadow: 0 8px 25px rgba(10, 18, 40, 0.15);
+}
+
+.marks-section h2 {
+    color: #F4F5F7;
+    font-size: 20px;
+    margin-bottom: 22px;
+}
+
+/* Form Labels */
+
+.marks-section label {
+    color: #D7DCEC;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+/* Input and Select Fields */
+
+.marks-section input,
+.marks-section select {
+    width: 100%;
+    padding: 12px;
+
+    background: #151B29;
+    color: #F4F5F7;
+
+    border: 1px solid #414C65;
+    border-radius: 8px;
+
+    font-size: 14px;
+    transition: 0.25s ease;
+}
+
+.marks-section input:focus,
+.marks-section select:focus {
+    outline: none;
+    border-color: #5485FF;
+    box-shadow: 0 0 0 3px rgba(84, 133, 255, 0.15);
+}
+
+.marks-section input::placeholder {
+    color: #8993A9;
+}
+
+/* Save Marks Button */
+
+.marks-section > button {
+    background: linear-gradient(135deg, #5485FF, #3565D9);
+    color: white;
+
+    padding: 11px 22px;
+    border: none;
+    border-radius: 8px;
+
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.25s ease;
+}
+
+.marks-section > button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(84, 133, 255, 0.3);
+}
+
+/* Saved Marks Table */
+
+.marks-list {
+    margin-top: 30px;
+    overflow-x: auto;
+}
+
+.marks-list h3 {
+    color: #F4F5F7;
+    font-size: 18px;
+    margin-bottom: 16px;
+}
+
+.marks-list table {
+    width: 100%;
+    border-collapse: collapse;
+    color: #E2E7F2;
+}
+
+.marks-list th,
+.marks-list td {
+    padding: 13px 12px;
+    border: 1px solid #343F58;
+    text-align: left;
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+.marks-list th {
+    background: #29344A;
+    color: #B9C8FF;
+    font-weight: 600;
+}
+
+.marks-list td {
+    background: #1C2435;
+    color: #E2E7F2;
+}
+
+.marks-list tbody tr:hover td {
+    background: #26334B;
+}
+
+/* Marks Table Action Buttons */
+
+.marks-list .edit-btn {
+    background: #3565D9;
+}
+
+.marks-list .delete-btn {
+    background: #B94B5A;
+}
+
+.marks-list .edit-btn:hover {
+    background: #5485FF;
+}
+
+.marks-list .delete-btn:hover {
+    background: #D45C6B;
+}
+
+/* Slightly Larger Table Fonts */
+
+.subject-list th,
+.subject-list td,
+.marks-list th,
+.marks-list td {
+    font-size: 14px;
+}
+
+.subject-list h3,
+.marks-list h3 {
+    font-size: 19px;
+}
+
+
+/* GradeWise - Full Dashboard Background */
+
+body {
+    background: #EAF0FA !important;
+}
+
+.dashboard {
+    position: relative;
+    min-height: 100vh;
+
+    background-color: #EDF2FB !important;
+
+    
+background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='220' viewBox='0 0 260 220'%3E%3Cg fill='%235475AA' fill-opacity='0.28' font-family='Arial' font-size='23'%3E%3Ctext x='20' y='40'%3E%CE%A3%3C/text%3E%3Ctext x='155' y='75'%3E%25%3C/text%3E%3Ctext x='75' y='135'%3E%2B%3C/text%3E%3Ctext x='205' y='190'%3E%E2%88%AB%3C/text%3E%3Ctext x='15' y='205'%3E%E2%96%A5%3C/text%3E%3C/g%3E%3C/svg%3E");
+
+
+    background-repeat: repeat;
+}
+
+.main-content {
+    background: transparent !important;
+}
+
+.main-content::before {
+    content: none !important;
+}
+
+
+/* =========================================
+   GRADEWISE - PROFILE PHOTO SYSTEM
+========================================= */
+
+/* Profile Avatar */
+
+.profile-avatar {
+    width: 58px;
+    height: 58px;
+    min-width: 58px;
+    border-radius: 50%;
+    border: 2px solid #B69AFF;
+    background: linear-gradient(135deg, #7657C8, #35285F);
+    color: #FFFFFF;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    cursor: pointer;
+    font-size: 23px;
+    font-weight: 700;
+    padding: 0;
+    transition: 0.3s ease;
+}
+
+.profile-avatar:hover {
+    transform: scale(1.06);
+    box-shadow: 0 0 15px rgba(182, 154, 255, 0.45);
+}
+
+.profile-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 50%;
+}
+
+
+/* Hide elements when hidden attribute is applied */
+
+.profile-modal[hidden],
+.profile-avatar img[hidden],
+.profile-modal button[hidden] {
+    display: none !important;
+}
+
+
+/* Popup Background */
+
+.profile-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    background: rgba(8, 7, 20, 0.82);
+    backdrop-filter: blur(8px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    overflow-y: auto;
+}
+
+
+/* Popup Content */
+
+.profile-modal-content,
+.profile-editor-content,
+.profile-viewer-content {
+    width: 100%;
+    max-width: 430px;
+    background: linear-gradient(145deg, #28223F, #19172B);
+    border: 1px solid #55466E;
+    border-radius: 20px;
+    padding: 30px;
+    color: #FFFFFF;
+    text-align: center;
+    position: relative;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+}
+
+.profile-modal-content h3,
+.profile-editor-content h3,
+.profile-viewer-content h3 {
+    font-size: 23px;
+    margin-bottom: 12px;
+    color: #FFFFFF;
+}
+
+.profile-modal-content p,
+.profile-editor-content p {
+    color: #BDB6D1;
+    font-size: 14px;
+    line-height: 1.6;
+    margin-bottom: 22px;
+}
+
+
+/* Close Button */
+
+.profile-close-btn {
+    position: absolute;
+    top: 12px;
+    right: 15px;
+    background: transparent !important;
+    border: none !important;
+    color: #FFFFFF !important;
+    font-size: 27px !important;
+    padding: 3px 8px !important;
+    cursor: pointer;
+}
+
+
+/* Popup Buttons */
+
+.profile-modal-content > button:not(.profile-close-btn),
+.profile-editor-content > button:not(.profile-close-btn),
+.profile-viewer-content > button:not(.profile-close-btn) {
+    width: 100%;
+    padding: 12px 18px;
+    margin-top: 12px;
+    border: none;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #A78BFA, #EC8BCB);
+    color: #171329;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: 0.3s ease;
+}
+
+.profile-modal-content > button:hover:not(.profile-close-btn),
+.profile-editor-content > button:hover:not(.profile-close-btn),
+.profile-viewer-content > button:hover:not(.profile-close-btn) {
+    transform: translateY(-2px);
+    box-shadow: 0 7px 18px rgba(167, 139, 250, 0.25);
+}
+
+
+/* Photo Editor */
+
+.profile-editor-content {
+    max-width: 480px;
+}
+
+.photo-editor-area {
+    width: 100%;
+    height: 300px;
+    background: #100F20;
+    border: 1px solid #55466E;
+    border-radius: 13px;
+    overflow: hidden;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    touch-action: none;
+}
+
+.photo-editor-area img {
+    max-width: none;
+    max-height: none;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    cursor: grab;
+    user-select: none;
+    -webkit-user-drag: none;
+}
+
+
+/* Zoom Controls */
+
+.photo-zoom-controls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 22px;
+    margin: 20px 0;
+    color: #E5D7FF;
+    font-weight: 600;
+}
+
+.photo-zoom-controls button {
+    width: 38px;
+    height: 38px;
+    border: 1px solid #8D78C8;
+    border-radius: 50%;
+    background: #37304F;
+    color: white;
+    font-size: 22px;
+    cursor: pointer;
+}
+
+.profile-editor-content h4 {
+    color: #E5D7FF;
+    margin: 18px 0 12px;
+}
+
+
+/* Circular Final Preview */
+
+.profile-final-preview {
+    width: 115px;
+    height: 115px;
+    margin: 0 auto 20px;
+    border-radius: 50%;
+    overflow: hidden;
+    border: 3px solid #B69AFF;
+    background: #37304F;
+}
+
+.profile-final-preview img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+
+/* Large Saved Photo */
+
+.profile-viewer-content {
+    max-width: 400px;
+}
+
+.profile-viewer-content > img {
+    width: 220px;
+    height: 220px;
+    max-width: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 3px solid #B69AFF;
+    margin: 20px auto;
+    display: block;
+}
+
+
+/* Mobile Responsive */
+
+@media (max-width: 480px) {
+
+    .profile-modal {
+        padding: 12px;
+    }
+
+    .profile-modal-content,
+    .profile-editor-content,
+    .profile-viewer-content {
+        padding: 25px 18px;
+    }
+
+    .photo-editor-area {
+        height: 250px;
+    }
+
+    .profile-viewer-content > img {
+        width: 190px;
+        height: 190px;
+    }
+
+}
+
+

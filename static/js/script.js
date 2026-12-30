@@ -995,22 +995,54 @@ function viewSemesterReport() {
 
     showGWModal(
         "Semester Summary",
-        "Your current semester performance summary.",
+        "Your current semester academic overview.",
         "info"
     );
 
-    document.getElementById("gwModalBody").innerHTML = `
-        <div class="gw-report-item">
-            <span>Current SGPA</span>
-            <strong>${sgpa}</strong>
-        </div>
-    `;
+    const modalBody = document.getElementById("gwModalBody");
+
+    // Main report container
+    const reportContainer = document.createElement("div");
+    reportContainer.className = "gw-semester-report";
+
+    // Section 1: Semester Information
+    const infoSection = document.createElement("div");
+    infoSection.className = "gw-semester-report-section";
+
+    const infoHeading = document.createElement("h3");
+    infoHeading.className = "gw-report-section-heading";
+    infoHeading.textContent = "Semester Information";
+
+    const infoText = document.createElement("p");
+    infoText.className = "gw-report-description";
+    infoText.textContent = "Your current semester academic summary.";
+
+    infoSection.appendChild(infoHeading);
+    infoSection.appendChild(infoText);
+
+    // Section 2: SGPA Overview
+    const sgpaSection = document.createElement("div");
+    sgpaSection.className = "gw-semester-sgpa-card";
+
+    const sgpaLabel = document.createElement("span");
+    sgpaLabel.textContent = "Current SGPA";
+
+    const sgpaValue = document.createElement("strong");
+    sgpaValue.textContent = sgpa;
+
+    sgpaSection.appendChild(sgpaLabel);
+    sgpaSection.appendChild(sgpaValue);
+
+    reportContainer.appendChild(infoSection);
+    reportContainer.appendChild(sgpaSection);
+
+    modalBody.appendChild(reportContainer);
 
     setGWModalActions([
-        { text: "Close", action: closeGWModal }
-    ]);
-}
+    { text: "Close", action: closeGWModal }
+]);
 
+    }
 
 function viewSubjectReport() {
 
@@ -1031,35 +1063,68 @@ function viewSubjectReport() {
 
     showGWModal(
         "Subject Report",
-        "Here is the list of your registered subjects.",
+        "Your registered subjects and their academic details.",
         "info"
     );
 
     const modalBody = document.getElementById("gwModalBody");
 
-    modalBody.innerHTML = "";
+    // Main report container
+    const reportContainer = document.createElement("div");
+    reportContainer.className = "gw-subject-report";
 
+    // Report heading
+    const sectionHeading = document.createElement("h3");
+    sectionHeading.className = "gw-report-section-heading";
+    sectionHeading.textContent = "Registered Subjects";
+
+    reportContainer.appendChild(sectionHeading);
+
+    // Total subject count
+    const summary = document.createElement("div");
+    summary.className = "gw-subject-report-summary";
+
+    const summaryLabel = document.createElement("span");
+    summaryLabel.textContent = "Total Subjects";
+
+    const summaryValue = document.createElement("strong");
+    summaryValue.textContent = subjects.length;
+
+    summary.appendChild(summaryLabel);
+    summary.appendChild(summaryValue);
+
+    reportContainer.appendChild(summary);
+
+    // Individual subject cards
     subjects.forEach(function(subject, index) {
 
         const subjectItem = document.createElement("div");
-        subjectItem.className = "gw-report-item";
+        subjectItem.className = "gw-subject-report-card";
 
-        const subjectDetails = document.createElement("div");
+        const subjectName = document.createElement("h4");
+        subjectName.className = "gw-report-subject-name";
+        subjectName.textContent =
+            (index + 1) + ". " + subject.name;
 
-        const subjectName = document.createElement("strong");
-        subjectName.textContent = (index + 1) + ". " + subject.name;
+        const creditsRow = document.createElement("div");
+        creditsRow.className = "gw-subject-credits-row";
 
-        const subjectCredits = document.createElement("p");
-        subjectCredits.textContent = "Credits: " + subject.credits;
+        const creditsLabel = document.createElement("span");
+        creditsLabel.textContent = "Subject Credits";
 
-        subjectDetails.appendChild(subjectName);
-        subjectDetails.appendChild(subjectCredits);
+        const creditsValue = document.createElement("strong");
+        creditsValue.textContent = subject.credits;
 
-        subjectItem.appendChild(subjectDetails);
+        creditsRow.appendChild(creditsLabel);
+        creditsRow.appendChild(creditsValue);
 
-        modalBody.appendChild(subjectItem);
+        subjectItem.appendChild(subjectName);
+        subjectItem.appendChild(creditsRow);
 
+        reportContainer.appendChild(subjectItem);
     });
+
+    modalBody.appendChild(reportContainer);
 
     setGWModalActions([
         { text: "Close", action: closeGWModal }
@@ -1086,47 +1151,84 @@ function viewPerformanceReport() {
 
     showGWModal(
         "Performance Report",
-        "Here is your subject-wise performance summary.",
+        "Your subject-wise academic performance.",
         "info"
     );
 
     const modalBody = document.getElementById("gwModalBody");
 
-    modalBody.innerHTML = "";
+    // Main report container
+    const reportContainer = document.createElement("div");
+    reportContainer.className = "gw-performance-report";
 
+    // Report section heading
+    const sectionHeading = document.createElement("h3");
+    sectionHeading.className = "gw-report-section-heading";
+    sectionHeading.textContent = "Subject Performance Details";
+
+    reportContainer.appendChild(sectionHeading);
+
+    // Create separate section for every subject
     marksRecords.forEach(function(record, index) {
 
-        const reportItem = document.createElement("div");
-        reportItem.className = "gw-report-item";
+        const subjectCard = document.createElement("div");
+        subjectCard.className = "gw-report-item";
 
-        const subjectName = document.createElement("strong");
-        subjectName.textContent = (index + 1) + ". " + record.subject;
+        // Subject name
+        const subjectName = document.createElement("h4");
+        subjectName.className = "gw-report-subject-name";
+        subjectName.textContent =
+            (index + 1) + ". " + record.subject;
 
-        const grade = document.createElement("p");
-        grade.textContent = "Grade: " + record.grade;
+        subjectCard.appendChild(subjectName);
 
-        const gradePoint = document.createElement("p");
-        gradePoint.textContent = "Grade Point: " + record.grade_point;
+        // Academic details
+        const details = [
+            ["Grade", record.grade],
+            ["Grade Point", record.grade_point],
+            ["Credits", record.credits],
+            ["Credit Points", record.credit_points]
+        ];
 
-        const credits = document.createElement("p");
-        credits.textContent = "Credits: " + record.credits;
+        const detailsContainer = document.createElement("div");
+        detailsContainer.className = "gw-report-details";
 
-        const creditPoints = document.createElement("p");
-        creditPoints.textContent = "Credit Points: " + record.credit_points;
+        details.forEach(function(detail) {
 
-        reportItem.appendChild(subjectName);
-        reportItem.appendChild(grade);
-        reportItem.appendChild(gradePoint);
-        reportItem.appendChild(credits);
-        reportItem.appendChild(creditPoints);
+            const detailRow = document.createElement("div");
+            detailRow.className = "gw-report-detail-row";
 
-        modalBody.appendChild(reportItem);
+            const label = document.createElement("span");
+            label.textContent = detail[0];
 
+            const value = document.createElement("strong");
+            value.textContent = detail[1];
+
+            detailRow.appendChild(label);
+            detailRow.appendChild(value);
+
+            detailsContainer.appendChild(detailRow);
+        });
+
+        subjectCard.appendChild(detailsContainer);
+
+        reportContainer.appendChild(subjectCard);
     });
 
+    modalBody.appendChild(reportContainer);
+
     setGWModalActions([
-        { text: "Close", action: closeGWModal }
-    ]);
+    {
+        text: "Print Report",
+        action: function() {
+            window.print(); // Iska kaam browser ka print dialog open karna hai.
+        }
+    },
+    {
+        text: "Close",
+        action: closeGWModal
+    }
+]);
 }
 
 
@@ -1141,7 +1243,7 @@ function showGWModal(title, message, type = "info") { // opens pop-up
     const modalTitle = document.getElementById("gwModalTitle");
     const modalMessage = document.getElementById("gwModalMessage");
     const modalIcon = document.getElementById("gwModalIcon");
-    
+
     // Clear previous pop-up content
     const modalBody = document.getElementById("gwModalBody");
     modalBody.innerHTML = "";
@@ -1272,5 +1374,470 @@ document.addEventListener("keydown", function(event) {
     }
 
 });
+
+
+/* =========================================
+   GRADEWISE - PROFILE PHOTO FUNCTIONALITY
+========================================= */
+
+// Get profile photo elements
+const profileAvatarBtn = document.getElementById("profileAvatarBtn");
+const profilePhotoInput = document.getElementById("profilePhotoInput");
+const cameraPhotoInput = document.getElementById("cameraPhotoInput");
+
+const profileOptionsModal = document.getElementById("profileOptionsModal");
+const profileEditorModal = document.getElementById("profileEditorModal");
+const profileViewerModal = document.getElementById("profileViewerModal");
+
+const profileAvatarImage = document.getElementById("profileAvatarImage");
+const profileInitial = document.getElementById("profileInitial");
+
+const photoEditorArea = document.getElementById("photoEditorArea");
+const photoEditorImage = document.getElementById("photoEditorImage");
+const profileFinalPreview = document.getElementById("profileFinalPreview");
+
+const largeProfilePhoto = document.getElementById("largeProfilePhoto");
+
+const cameraModal = document.getElementById("cameraModal");
+const profileCamera = document.getElementById("profileCamera");
+const takeProfilePhoto = document.getElementById("takeProfilePhoto");
+const closeCameraModal = document.getElementById("closeCameraModal");
+
+let cameraStream = null;
+
+
+// Store temporary photo information
+let selectedProfilePhoto = null;
+let savedProfilePhoto = null;
+
+let photoScale = 1;
+let photoX = 0;
+let photoY = 0;
+
+let isDraggingPhoto = false;
+let dragStartX = 0;
+let dragStartY = 0;
+
+
+// Open profile photo or options
+profileAvatarBtn.addEventListener("click", function() {
+
+    if (savedProfilePhoto) { // Checks if the photo is available or not
+        largeProfilePhoto.src = savedProfilePhoto; // Placed the save photo in viewer
+        profileViewerModal.hidden = false; // Opens photo viewer
+    } else { // If there is no photo then it will opwn pop-up options
+        profileOptionsModal.hidden = false;
+    }
+
+});
+
+// Close options popup
+document.getElementById("closeProfileOptions")
+.addEventListener("click", function() {
+    profileOptionsModal.hidden = true;
+});
+
+
+// Choose photo from device
+document.getElementById("chooseProfilePhoto")
+.addEventListener("click", function() {
+
+    profileOptionsModal.hidden = true;
+    profilePhotoInput.click();
+
+});
+
+
+// Open device camera
+document.getElementById("captureProfilePhoto")
+.addEventListener("click", async function() {
+
+    profileOptionsModal.hidden = true;
+
+    try {
+
+        cameraStream = await navigator.mediaDevices.getUserMedia({ // getUserMedia() browser se camera access mangta hai
+            video: {
+                facingMode: "user"
+            },
+            audio: false
+        });
+
+        profileCamera.srcObject = cameraStream; // ProfileCamera.srcObject — camera stream ko video element se connect karta hai.
+
+        cameraModal.hidden = false;
+
+    } catch (error) {
+
+        console.error("Camera error:", error);
+
+        alert("Camera could not be opened. Please check camera permission.");
+
+        profileOptionsModal.hidden = false;
+
+    }
+
+});
+
+// Handle selected photo
+profilePhotoInput.addEventListener("change", handleProfilePhoto);
+
+cameraPhotoInput.addEventListener("change", handleProfilePhoto);
+
+
+function handleProfilePhoto(event) {
+
+    const file = event.target.files[0];
+
+    if (!file) {
+        return;
+    }
+
+    if (!file.type.startsWith("image/")) {
+        alert("Please select a valid image.");
+        event.target.value = "";
+        return;
+    }
+
+    // Release previous temporary image URL
+    if (selectedProfilePhoto) {
+        URL.revokeObjectURL(selectedProfilePhoto);
+    }
+
+    selectedProfilePhoto = URL.createObjectURL(file);
+
+    photoScale = 1;
+    photoX = 0;
+    photoY = 0;
+
+    photoEditorImage.onload = function() {
+        preparePhotoEditor();
+        updatePhotoPreview();
+    };
+
+    photoEditorImage.src = selectedProfilePhoto;
+
+    profileEditorModal.hidden = false;
+
+    event.target.value = "";
+
+}
+
+
+// Prepare image inside editor
+function preparePhotoEditor() {
+
+    const areaWidth = photoEditorArea.clientWidth;
+    const areaHeight = photoEditorArea.clientHeight;
+
+    const imageWidth = photoEditorImage.naturalWidth;
+    const imageHeight = photoEditorImage.naturalHeight;
+
+    const coverScale = Math.max(
+        areaWidth / imageWidth,
+        areaHeight / imageHeight
+    );
+
+    const displayWidth = imageWidth * coverScale;
+    const displayHeight = imageHeight * coverScale;
+
+    photoEditorImage.style.width = displayWidth + "px";
+    photoEditorImage.style.height = displayHeight + "px";
+
+    photoEditorImage.dataset.baseScale = coverScale;
+
+    photoX = (areaWidth - displayWidth) / 2;
+    photoY = (areaHeight - displayHeight) / 2;
+
+    updatePhotoTransform();
+
+}
+
+
+// Apply zoom and position
+function updatePhotoTransform() {
+
+    const baseScale = Number(photoEditorImage.dataset.baseScale || 1);
+
+    photoEditorImage.style.transform =
+        `translate(${photoX}px, ${photoY}px) scale(${photoScale})`;
+
+    photoEditorImage.style.transformOrigin = "top left";
+
+    document.getElementById("zoomValue").textContent =
+        Math.round(photoScale * 100) + "%";
+
+}
+
+
+// Update final circular preview
+function updatePhotoPreview() {
+
+    const areaWidth = photoEditorArea.clientWidth;
+    const areaHeight = photoEditorArea.clientHeight;
+
+    const baseScale = Number(photoEditorImage.dataset.baseScale || 1);
+
+    const displayWidth = photoEditorImage.naturalWidth * baseScale;
+    const displayHeight = photoEditorImage.naturalHeight * baseScale;
+
+    const finalSize = Math.min(areaWidth, areaHeight);
+
+    const cropX = (areaWidth - finalSize) / 2;
+    const cropY = (areaHeight - finalSize) / 2;
+
+    const sourceX = Math.max(
+        0,
+        (cropX - photoX) / (baseScale * photoScale)
+    );
+
+    const sourceY = Math.max(
+        0,
+        (cropY - photoY) / (baseScale * photoScale)
+    );
+
+    const sourceSize = finalSize / (baseScale * photoScale);
+
+    const canvas = document.createElement("canvas");
+
+    canvas.width = 300;
+    canvas.height = 300;
+
+    const context = canvas.getContext("2d");
+
+    context.drawImage(
+        photoEditorImage,
+        sourceX,
+        sourceY,
+        Math.min(sourceSize, photoEditorImage.naturalWidth - sourceX),
+        Math.min(sourceSize, photoEditorImage.naturalHeight - sourceY),
+        0,
+        0,
+        300,
+        300
+    );
+
+    profileFinalPreview.src = canvas.toDataURL("image/jpeg", 0.92);
+
+}
+
+
+// Zoom in
+document.getElementById("zoomInBtn")
+.addEventListener("click", function() {
+
+    photoScale = Math.min(3, photoScale + 0.1);
+
+    updatePhotoTransform();
+    updatePhotoPreview();
+
+});
+
+
+// Zoom out
+document.getElementById("zoomOutBtn")
+.addEventListener("click", function() {
+
+    photoScale = Math.max(1, photoScale - 0.1);
+
+    updatePhotoTransform();
+    updatePhotoPreview();
+
+});
+
+
+// Drag photo with mouse or touch
+photoEditorArea.addEventListener("pointerdown", function(event) {
+
+    isDraggingPhoto = true;
+
+    dragStartX = event.clientX - photoX;
+    dragStartY = event.clientY - photoY;
+
+    photoEditorArea.setPointerCapture(event.pointerId);
+
+});
+
+
+photoEditorArea.addEventListener("pointermove", function(event) {
+
+    if (!isDraggingPhoto) {
+        return;
+    }
+
+    photoX = event.clientX - dragStartX;
+    photoY = event.clientY - dragStartY;
+
+    updatePhotoTransform();
+    updatePhotoPreview();
+
+});
+
+
+function stopPhotoDragging() {
+    isDraggingPhoto = false;
+}
+
+photoEditorArea.addEventListener("pointerup", stopPhotoDragging);
+photoEditorArea.addEventListener("pointercancel", stopPhotoDragging);
+
+
+// Save temporary profile photo
+document.getElementById("saveProfilePhoto")
+.addEventListener("click", function() {
+
+    savedProfilePhoto = profileFinalPreview.src;
+
+    profileAvatarImage.src = savedProfilePhoto;
+
+    profileAvatarImage.hidden = false;
+    profileInitial.hidden = true;
+
+    profileEditorModal.hidden = true;
+
+});
+
+
+// Cancel editor
+document.getElementById("cancelProfileEditor")
+.addEventListener("click", function() {
+
+    profileEditorModal.hidden = true;
+
+});
+
+
+// Close editor using cross button
+document.getElementById("closeProfileEditor")
+.addEventListener("click", function() {
+
+    profileEditorModal.hidden = true;
+
+});
+
+
+// View saved profile photo
+document.getElementById("viewProfilePhoto")
+.addEventListener("click", function() {
+
+    profileOptionsModal.hidden = true;
+
+    if (savedProfilePhoto) {
+        largeProfilePhoto.src = savedProfilePhoto;
+        profileViewerModal.hidden = false;
+    }
+
+});
+
+
+
+// Edit/change saved photo
+document.getElementById("editProfilePhoto")
+.addEventListener("click", function() {
+
+    profileViewerModal.hidden = true;
+    profileOptionsModal.hidden = false;
+
+});
+
+
+// Close viewer
+document.getElementById("closeProfileViewer")
+.addEventListener("click", function() {
+
+    profileViewerModal.hidden = true;
+
+});
+
+// Capture photo from live camera
+takeProfilePhoto.addEventListener("click", function() {
+
+    if (!cameraStream) {
+        alert("Camera is not available.");
+        return;
+    }
+
+    const canvas = document.createElement("canvas");
+
+    canvas.width = profileCamera.videoWidth;
+    canvas.height = profileCamera.videoHeight;
+
+    const context = canvas.getContext("2d");
+
+    context.drawImage(
+        profileCamera,
+        0,
+        0,
+        canvas.width,
+        canvas.height
+    );
+
+    const capturedPhoto = canvas.toDataURL("image/jpeg", 0.92);
+
+    stopCamera();
+
+    profileOptionsModal.hidden = true;
+
+    photoScale = 1;
+    photoX = 0;
+    photoY = 0;
+
+    photoEditorImage.onload = function() {
+        preparePhotoEditor();
+        updatePhotoPreview();
+    };
+
+    photoEditorImage.src = capturedPhoto;
+
+    profileEditorModal.hidden = false;
+
+});
+
+// Stop camera stream
+function stopCamera() {
+
+    if (cameraStream) {
+
+        cameraStream.getTracks().forEach(function(track) {
+            track.stop();
+        });
+
+        cameraStream = null;
+    }
+
+    profileCamera.srcObject = null;
+
+    cameraModal.hidden = true;
+
+}
+
+// Close camera window
+closeCameraModal.addEventListener("click", function() {
+
+    stopCamera();
+
+    profileOptionsModal.hidden = false;
+
+});
+
+// Remove profile photo
+document.getElementById("removeProfilePhoto")
+.addEventListener("click", function() {
+
+    // Remove saved photo
+    savedProfilePhoto = null;
+
+    // Hide profile image
+    profileAvatarImage.src = "";
+    profileAvatarImage.hidden = true;
+
+    // Show student's first letter
+    profileInitial.hidden = false;
+
+    // Close profile photo viewer
+    profileViewerModal.hidden = true;
+
+});
+
 
 

@@ -71,46 +71,255 @@
         <!-- Main Content -->
         <main class="main-content">
 
-            <!-- Top Profile Bar -->
-            <header class="topbar">
+            
+<!-- Top Profile Bar -->
+<header class="topbar">
 
-                <div class="profile-info">
+    <div class="profile-info">
 
-                    <label for="profilePhotoInput"
-                           class="profile-avatar"
-                           title="Choose profile photo">
+        <!-- Profile Avatar -->
+        <button
+            type="button"
+            class="profile-avatar"
+            id="profileAvatarBtn"
+            title="Manage profile photo"
+            aria-label="Manage profile photo">
 
-                        <span id="profileInitial">
-                            {{ session.get('user_name', 'Student')[0]|upper }}
-                        </span>
+            <span id="profileInitial">
+                {{ session.get('user_name', 'Student')[0]|upper }}
+            </span>
 
-                    </label>
+            <img
+                id="profileAvatarImage"
+                src=""
+                alt="Profile photo"
+                hidden
+            >
 
-                    <input
-                        type="file"
-                        id="profilePhotoInput"
-                        accept="image/*"
-                        hidden
-                    >
+        </button>
 
-                    <div class="profile-text">
-                        <h2>
-                            Welcome, {{ session.get('user_name', 'Student') }} ✨
-                        </h2>
+        <!-- Photo selection input -->
+        <input
+            type="file"
+            id="profilePhotoInput"
+            accept="image/*"
+            hidden
+        >
 
-                        <p>
-                            Keep going, you're doing great!
-                        </p>
-                    </div>
+        <!-- Camera capture input -->
+        <input
+            type="file"
+            id="cameraPhotoInput"
+            accept="image/*"
+            capture="user"
+            hidden
+        >
 
-                </div>
+        <div class="profile-text">
+            <h2>
+                Welcome, {{ session.get('user_name', 'Student') }} ✨
+            </h2>
 
-                <div class="semester-info">
-                    Semester {{ session.get('semester_number') }}
-                </div>
+            <p>
+                Keep going, you're doing great!
+            </p>
+        </div>
 
-            </header>
+    </div>
 
+    <div class="semester-info">
+        Semester {{ session.get('semester_number') }}
+    </div>
+
+</header>
+
+
+<!-- Profile Photo Options Popup -->
+<div
+    class="profile-modal"
+    id="profileOptionsModal"
+    hidden>
+
+    <div class="profile-modal-content">
+
+        <button
+            type="button"
+            id="closeProfileOptions"
+            class="profile-close-btn">
+            ×
+        </button>
+
+        <h3>Profile Photo</h3>
+
+        <p>Choose how you want to add your photo.</p>
+
+        <button
+            type="button"
+            id="chooseProfilePhoto">
+            Choose Photo
+        </button>
+
+        <button
+            type="button"
+            id="captureProfilePhoto">
+            Capture Photo
+        </button>
+
+        <button
+            type="button"
+            id="viewProfilePhoto"
+            hidden>
+            View Profile Photo
+        </button>
+
+    </div>
+
+</div>
+
+
+<!-- Profile Photo Editor -->
+<div
+    class="profile-modal"
+    id="profileEditorModal"
+    hidden>
+
+    <div class="profile-editor-content">
+
+        <button
+            type="button"
+            id="closeProfileEditor"
+            class="profile-close-btn">
+            ×
+        </button>
+
+        <h3>Adjust Your Profile Photo</h3>
+
+        <p>Move and zoom your photo to adjust it.</p>
+
+        <!-- Photo adjustment area -->
+        <div
+            class="photo-editor-area"
+            id="photoEditorArea">
+
+            <img
+                id="photoEditorImage"
+                src=""
+                alt="Adjustable profile photo"
+            >
+
+        </div>
+
+        <!-- Zoom controls -->
+        <div class="photo-zoom-controls">
+
+            <button
+                type="button"
+                id="zoomOutBtn">
+                −
+            </button>
+
+            <span id="zoomValue">100%</span>
+
+            <button
+                type="button"
+                id="zoomInBtn">
+                +
+            </button>
+
+        </div>
+
+        <!-- Circular final preview -->
+        <h4>Profile Preview</h4>
+
+        <div class="profile-final-preview">
+            <img
+                id="profileFinalPreview"
+                src=""
+                alt="Final profile preview"
+            >
+        </div>
+
+        <button
+            type="button"
+            id="saveProfilePhoto">
+            Save Profile Photo
+        </button>
+
+        <button
+            type="button"
+            id="cancelProfileEditor">
+            Cancel
+        </button>
+
+    </div>
+
+</div>
+
+
+<!-- Saved Profile Photo Viewer -->
+<div
+    class="profile-modal"
+    id="profileViewerModal"
+    hidden>
+
+    <div class="profile-viewer-content">
+
+        <button
+            type="button"
+            id="closeProfileViewer"
+            class="profile-close-btn">
+            ×
+        </button>
+
+        <h3>Your Profile Photo</h3>
+
+        <img
+            id="largeProfilePhoto"
+            src=""
+            alt="Your saved profile photo"
+        >
+
+        <button
+            type="button"
+            id="editProfilePhoto">
+            Edit / Change Photo
+        </button>
+
+        <button id="removeProfilePhoto" type="button">
+    Remove Photo
+</button>
+
+    </div>
+
+</div>
+
+<!-- Live Camera Modal -->
+<div id="cameraModal" class="profile-modal" hidden>
+
+    <div class="profile-modal-content">
+
+        <button id="closeCameraModal" type="button">
+            ✕
+        </button>
+
+        <h3>Capture Profile Photo</h3>
+
+        <video
+            id="profileCamera"
+            autoplay
+            playsinline
+            muted>
+        </video>
+
+        <button id="takeProfilePhoto" type="button">
+            Take Photo
+        </button>
+
+    </div>
+
+</div>
+
+</header>
             <!-- Dashboard Hero Banner -->
             <section class="welcome-header">
 
