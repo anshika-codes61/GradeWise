@@ -103,68 +103,138 @@ moveButton.textContent = "Move";
 moveButton.className = "move-btn";
 moveButton.type = "button";
 
-moveButton.addEventListener("click", async function() {
 
-    const targetSemester = prompt(
-        "Enter the semester number (1 to 6) where you want to move this subject:"
+moveButton.addEventListener("click", function() {
+
+    // Show custom semester input modal
+    showGWModal(
+        "Move Subject",
+        `Enter the semester number (1 to 6) where you want to move ${subject.name}.`,
+        "info"
     );
 
-    // Cancel clicked
-    if (targetSemester === null) {
-        return;
-    }
+    const modalBody = document.getElementById("gwModalBody");
+    modalBody.innerHTML = `
+        <input
+            type="number"
+            id="targetSemesterInput"
+            min="1"
+            max="6"
+            placeholder="Enter semester number (1-6)"
+        >
+    `;
 
-    // Empty input
-    if (targetSemester.trim() === "") {
-        alert("Please enter a semester number.");
-        return;
-    }
+    setGWModalActions([
 
-    const semesterNumber = Number(targetSemester);
-
-    if (!Number.isInteger(semesterNumber) ||
-        semesterNumber < 1 ||
-        semesterNumber > 6) {
-
-        alert("Please enter a valid semester number from 1 to 6.");
-        return;
-    }
-
-    const confirmMove = confirm(
-        `Are you sure you want to move ${subject.name} to Semester ${semesterNumber}?`
-    );
-
-    if (!confirmMove) {
-        return;
-    }
-
-    const response = await fetch("/move-subject", {
-
-        method: "POST",
-
-        headers: {
-            "Content-Type": "application/x-www-form-urlencoded"
+        {
+            text: "Cancel",
+            action: function() {
+                modalBody.innerHTML = "";
+                closeGWModal();
+            }
         },
 
-        body: new URLSearchParams({
-            subject_id: subject.id,
-            target_semester: semesterNumber
-        })
+        {
+            text: "Continue",
+            action: async function() {
 
-    });
+                const targetSemester = document
+                    .getElementById("targetSemesterInput")
+                    .value.trim();
 
-    const result = await response.text();
+                
+if (targetSemester === "") {
 
-    if (!response.ok) {
-        alert(result);
-        return;
-    }
+    document.getElementById("gwModalMessage").textContent =
+        "Please enter a semester number before continuing.";
 
-    await loadSubjects();
-    await loadMarks();
-    await loadSGPA();
+    document.getElementById("targetSemesterInput").focus();
 
-    alert(result);
+    return;
+}
+
+
+                const semesterNumber = Number(targetSemester);
+
+                
+if (
+    !Number.isInteger(semesterNumber) ||
+    semesterNumber < 1 ||
+    semesterNumber > 6
+) {
+
+    document.getElementById("gwModalMessage").textContent =
+        "Please enter a valid semester number from 1 to 6.";
+
+    document.getElementById("targetSemesterInput").focus();
+
+    return;
+}
+
+
+                modalBody.innerHTML = "";
+
+                closeGWModal();
+
+                const confirmMove = await showGWConfirm(
+                    "Confirm Subject Move?",
+                    `Are you sure you want to move ${subject.name} to Semester ${semesterNumber}?`
+                );
+
+                if (!confirmMove) {
+                    return;
+                }
+
+                const response = await fetch("/move-subject", {
+
+                    method: "POST",
+
+                    headers: {
+                        "Content-Type": "application/x-www-form-urlencoded"
+                    },
+
+                    body: new URLSearchParams({
+                        subject_id: subject.id,
+                        target_semester: semesterNumber
+                    })
+
+                });
+
+                const result = await response.text();
+
+                if (!response.ok) {
+
+                    showGWModal(
+                        "Unable to Move Subject",
+                        result,
+                        "error"
+                    );
+
+                    setGWModalActions([
+                        { text: "OK", action: closeGWModal }
+                    ]);
+
+                    return;
+                }
+
+                await loadSubjects();
+                await loadMarks();
+                await loadSGPA();
+
+                showGWModal(
+                    "Subject Moved",
+                    result,
+                    "success"
+                );
+
+                setGWModalActions([
+                    { text: "OK", action: closeGWModal }
+                ]);
+
+            }
+        }
+
+    ]);
 
 });
 
@@ -414,10 +484,21 @@ async function loadSGPA() {
 
     const data = await response.json();
 
-    if (!response.ok) {
-        alert(data.error);
-        return;
-    }
+    
+if (!response.ok) {
+
+    showGWModal(
+        "Unable to Load SGPA",
+        data.error || "Something went wrong while loading SGPA.",
+        "error"
+    );
+
+    setGWModalActions([
+        { text: "OK", action: closeGWModal }
+    ]);
+
+    return;
+}
 
     const sgpaValue = document.getElementById("sgpaValue");
 
@@ -779,9 +860,19 @@ async function selectSemester(semesterNumber) {
     const result = await response.json();
 
     if (!response.ok) {
-        alert(result.error || "Unable to select semester.");
-        return;
-    }
+
+    showGWModal(
+        "Unable to Select Semester",
+        result.error || "Unable to select semester.",
+        "error"
+    );
+
+    setGWModalActions([
+        { text: "OK", action: closeGWModal }
+    ]);
+
+    return;
+}
 
     // Open the selected semester dashboard
     window.location.href = "/semester-dashboard"; // Ye browser ko naye dashboard URL par le jaati hai.
@@ -897,58 +988,145 @@ document.getElementById("reportHighestGradePoint").textContent =
 
 }
 
+
 function viewSemesterReport() {
 
     const sgpa = document.getElementById("reportSGPA").textContent;
 
-    alert( // alert shows message box on browser
-        "Semester Summary\n\n" +
-        "Current SGPA: " + sgpa
+    showGWModal(
+        "Semester Summary",
+        "Your current semester performance summary.",
+        "info"
     );
+
+    document.getElementById("gwModalBody").innerHTML = `
+        <div class="gw-report-item">
+            <span>Current SGPA</span>
+            <strong>${sgpa}</strong>
+        </div>
+    `;
+
+    setGWModalActions([
+        { text: "Close", action: closeGWModal }
+    ]);
 }
+
 
 function viewSubjectReport() {
 
     if (!subjects || subjects.length === 0) {
-        alert("No subjects have been added yet.");
+
+        showGWModal(
+            "No Subjects Found",
+            "No subjects have been added yet.",
+            "warning"
+        );
+
+        setGWModalActions([
+            { text: "OK", action: closeGWModal }
+        ]);
+
         return;
     }
 
-    let report = "SUBJECT REPORT\n\n";
+    showGWModal(
+        "Subject Report",
+        "Here is the list of your registered subjects.",
+        "info"
+    );
+
+    const modalBody = document.getElementById("gwModalBody");
+
+    modalBody.innerHTML = "";
 
     subjects.forEach(function(subject, index) {
-        console.log(subject);
 
-        report += (index + 1) + ". " +
-            subject.name +
-            "\nCredits: " + subject.credits +
-            "\n\n";
+        const subjectItem = document.createElement("div");
+        subjectItem.className = "gw-report-item";
+
+        const subjectDetails = document.createElement("div");
+
+        const subjectName = document.createElement("strong");
+        subjectName.textContent = (index + 1) + ". " + subject.name;
+
+        const subjectCredits = document.createElement("p");
+        subjectCredits.textContent = "Credits: " + subject.credits;
+
+        subjectDetails.appendChild(subjectName);
+        subjectDetails.appendChild(subjectCredits);
+
+        subjectItem.appendChild(subjectDetails);
+
+        modalBody.appendChild(subjectItem);
+
     });
 
-    alert(report);
+    setGWModalActions([
+        { text: "Close", action: closeGWModal }
+    ]);
 }
+
 
 function viewPerformanceReport() {
 
     if (!marksRecords || marksRecords.length === 0) {
-        alert("No performance data available yet.");
+
+        showGWModal(
+            "No Performance Data",
+            "No performance data available yet.",
+            "warning"
+        );
+
+        setGWModalActions([
+            { text: "OK", action: closeGWModal }
+        ]);
+
         return;
     }
 
-    let report = "PERFORMANCE REPORT\n\n";
+    showGWModal(
+        "Performance Report",
+        "Here is your subject-wise performance summary.",
+        "info"
+    );
+
+    const modalBody = document.getElementById("gwModalBody");
+
+    modalBody.innerHTML = "";
 
     marksRecords.forEach(function(record, index) {
 
-        report += (index + 1) + ". " +
-            record.subject +
-            "\nGrade: " + record.grade +
-            "\nGrade Point: " + record.grade_point +
-            "\nCredits: " + record.credits +
-            "\nCredit Points: " + record.credit_points +
-            "\n\n";
+        const reportItem = document.createElement("div");
+        reportItem.className = "gw-report-item";
+
+        const subjectName = document.createElement("strong");
+        subjectName.textContent = (index + 1) + ". " + record.subject;
+
+        const grade = document.createElement("p");
+        grade.textContent = "Grade: " + record.grade;
+
+        const gradePoint = document.createElement("p");
+        gradePoint.textContent = "Grade Point: " + record.grade_point;
+
+        const credits = document.createElement("p");
+        credits.textContent = "Credits: " + record.credits;
+
+        const creditPoints = document.createElement("p");
+        creditPoints.textContent = "Credit Points: " + record.credit_points;
+
+        reportItem.appendChild(subjectName);
+        reportItem.appendChild(grade);
+        reportItem.appendChild(gradePoint);
+        reportItem.appendChild(credits);
+        reportItem.appendChild(creditPoints);
+
+        modalBody.appendChild(reportItem);
+
     });
 
-    alert(report);
+    setGWModalActions([
+        { text: "Close", action: closeGWModal }
+    ]);
 }
 
 
@@ -963,6 +1141,10 @@ function showGWModal(title, message, type = "info") { // opens pop-up
     const modalTitle = document.getElementById("gwModalTitle");
     const modalMessage = document.getElementById("gwModalMessage");
     const modalIcon = document.getElementById("gwModalIcon");
+    
+    // Clear previous pop-up content
+    const modalBody = document.getElementById("gwModalBody");
+    modalBody.innerHTML = "";
 
     // Set popup content
     modalTitle.textContent = title;

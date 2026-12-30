@@ -2500,3 +2500,46 @@ table th:last-child {
         font-size: 20px;
     }
 }
+
+
+/* =================================
+   GradeWise - Move Subject Input
+================================= */
+
+#gwModalBody {
+    width: 100%;
+    margin-top: 20px;
+}
+
+#targetSemesterInput {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 13px 16px;
+
+    background: #292D38;
+    color: #F4F5F7;
+
+    border: 1px solid #454B5B;
+    border-radius: 10px;
+
+    font-size: 15px;
+    font-family: inherit;
+
+    outline: none;
+    transition: all 0.25s ease;
+}
+
+#targetSemesterInput::placeholder {
+    color: #9299AA;
+}
+
+#targetSemesterInput:focus {
+    border-color: #5485FF;
+    box-shadow: 0 0 0 3px rgba(84, 133, 255, 0.18);
+}
+
+/* Remove default number input arrows */
+#targetSemesterInput::-webkit-inner-spin-button,
+#targetSemesterInput::-webkit-outer-spin-button {
+    opacity: 1;
+}
