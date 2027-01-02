@@ -3581,4 +3581,27 @@ background-image:
     }
 }
 
+/* ===== Fix Academic Graph on Responsive Screens ===== */
+
+.dashboard .performance-chart {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+
+    display: flex;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    gap: 35px;
+
+    overflow-x: auto;
+    overflow-y: hidden;
+
+    -webkit-overflow-scrolling: touch;
+}
+
+.dashboard .performance-bar-item {
+    flex: 0 0 110px;
+    min-width: 110px;
+}
+
 
