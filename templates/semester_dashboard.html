@@ -39,8 +39,8 @@
                     <span>♧</span> My Grades
                 </a>
 
-                <a href="#attendance-section">
-                    <span>▣</span> Attendance
+                <a href="#percentage-section">
+                    <span>▣</span> Percentage
                 </a>
 
                 <a href="#reports-section">
@@ -90,12 +90,15 @@
             </span>
 
             <img
-                id="profileAvatarImage"
-                src=""
-                alt="Profile photo"
-                hidden
-            >
+    id="profileAvatarImage"
+    src="{{ url_for('static', filename=profile_photo) if profile_photo else '' }}"
+    alt="Profile photo"
+    {% if not profile_photo %}hidden{% endif %}
+>
 
+<!--- Database mein photo saved hai → uska URL image mein set hoga.
+- Photo saved nahi hai → image hidden rahegi aur student ka initial dikhega.
+- Page refresh hoga → database se photo path dobara aayega.-->
         </button>
 
         <!-- Photo selection input -->
@@ -359,6 +362,24 @@
         <span>Semester performance</span>
     </div>
 
+    {% if session.get('semester_number') == 6 %}
+
+    <div class="card" id="overallCgpaCard">
+
+        <div class="card-icon">🏅</div>
+
+        <h3>Overall CGPA</h3>
+
+        <p id="overallCgpaValue">--</p>
+
+        <span id="overallCgpaMessage">
+            Complete all six semesters to unlock
+        </span>
+
+    </div>
+
+{% endif %}
+
     <div class="card">
         <div class="card-icon">🎓</div>
         <h3>Total Credits</h3>
@@ -367,10 +388,15 @@
     </div>
 
     <div class="card">
-    <div class="card-icon">📅</div>
-    <h3>Attendance</h3>
-    <p id="attendanceValue">--%</p>
-    <span>Attendance tracking coming soon</span>
+    <div class="card-icon">📊</div>
+
+    <h3 id="percentageTitle">Semester Percentage</h3>
+
+    <p id="percentageValue">--%</p>
+
+    <span id="percentageMessage">
+        Your semester marks percentage
+    </span>
 </div>
 
 </section>

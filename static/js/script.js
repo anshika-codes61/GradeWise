@@ -220,6 +220,7 @@ if (
                 await loadSubjects();
                 await loadMarks();
                 await loadSGPA();
+                await loadPercentage();
 
                 showGWModal(
                     "Subject Moved",
@@ -297,6 +298,7 @@ if (
     // Refresh subject, marks and SGPA data
     await loadSubjects();
     await loadMarks();
+    await loadPercentage();
     await loadSGPA();
 
     // Show success message
@@ -416,6 +418,7 @@ subjectForm.addEventListener("submit", async function(event) {
 
     // Refresh data
     await loadSubjects();
+    await loadPercentage();
     await loadMarks();
     await loadSGPA();
 
@@ -506,6 +509,103 @@ if (!response.ok) {
     // Update SGPA in Academic Reports
 document.getElementById("reportSGPA").textContent =
     data.sgpa.toFixed(2);
+    await loadOverallCGPA();
+}
+
+
+async function loadPercentage() {
+
+    const response = await fetch("/get-percentage");
+
+    const data = await response.json();
+
+    const percentageValue = document.getElementById("percentageValue");
+    const percentageMessage = document.getElementById("percentageMessage");
+
+    if (!response.ok) {
+
+        percentageValue.textContent = "--%";
+
+        percentageMessage.textContent =
+            data.error || "Unable to load percentage.";
+
+        return;
+    }
+
+    if (!data.ready) {
+
+        percentageValue.textContent = "--%";
+
+        percentageMessage.textContent = data.message;
+
+        return;
+    }
+
+    percentageValue.textContent = data.percentage.toFixed(2) + "%";
+
+    percentageMessage.textContent =
+        `${data.obtained_marks} out of ${data.maximum_marks} marks`;
+}
+
+
+// Load Overall CGPA (Only Semester 6 Dashboard)
+async function loadOverallCGPA() {
+
+    const overallCgpaValue =
+        document.getElementById("overallCgpaValue");
+
+    const overallCgpaMessage =
+        document.getElementById("overallCgpaMessage");
+
+    // Stop if this is not Semester 6 dashboard
+    if (!overallCgpaValue || !overallCgpaMessage) {
+        return;
+    }
+
+    try {
+
+        const response = await fetch("/get-overall-cgpa");
+
+        const data = await response.json();
+
+        if (!response.ok) {
+
+            overallCgpaValue.textContent = "--";
+
+            overallCgpaMessage.textContent =
+                data.error || "Unable to load Overall CGPA.";
+
+            return;
+        }
+
+        // If all six semesters are incomplete
+        if (!data.ready) {
+
+            overallCgpaValue.textContent = "--";
+
+            overallCgpaMessage.textContent =
+                data.message;
+
+            return;
+        }
+
+        // If all six semesters are complete
+        overallCgpaValue.textContent =
+            Number(data.overall_cgpa).toFixed(2);
+
+        overallCgpaMessage.textContent =
+            "Your overall academic performance";
+
+    } catch (error) {
+
+        console.error("Overall CGPA Error:", error);
+
+        overallCgpaValue.textContent = "--";
+
+        overallCgpaMessage.textContent =
+            "Unable to load Overall CGPA.";
+
+    }
 }
 
 // Function to display marks
@@ -629,6 +729,8 @@ editButton.addEventListener("click", function() {
     // Refresh marks and SGPA
     await loadMarks();
     await loadSGPA();
+    await loadPercentage();
+    
 
     // Show success message
     showGWModal(
@@ -806,6 +908,7 @@ marksForm.addEventListener("submit", async function(event) {
     // Refresh data
     await loadMarks();
     await loadSGPA();
+    await loadPercentage();
 
     // Reset form
     marksForm.reset();
@@ -841,7 +944,7 @@ document.getElementById("cancelEditBtn").addEventListener("click", function() {
 
 loadSubjects();
 loadSGPA();
-
+loadPercentage();
 // Select Semester
 
 
@@ -1375,6 +1478,21 @@ document.addEventListener("keydown", function(event) {
 
 });
 
+// Show profile photo notifications using GradeWise custom modal
+function showProfileNotification(title, message, type = "info") {
+
+    showGWModal(title, message, type);
+
+    setGWModalActions([
+        {
+            text: "OK",
+            action: closeGWModal
+        }
+    ]);
+
+}
+
+
 
 /* =========================================
    GRADEWISE - PROFILE PHOTO FUNCTIONALITY
@@ -1408,7 +1526,8 @@ let cameraStream = null;
 
 // Store temporary photo information
 let selectedProfilePhoto = null;
-let savedProfilePhoto = null;
+let savedProfilePhoto = profileAvatarImage.src && !profileAvatarImage.hidden
+    ? profileAvatarImage.src: null;
 
 let photoScale = 1;
 let photoX = 0;
@@ -1471,7 +1590,11 @@ document.getElementById("captureProfilePhoto")
 
         console.error("Camera error:", error);
 
-        alert("Camera could not be opened. Please check camera permission.");
+        showProfileNotification(
+    "Camera Unavailable",
+    "Camera could not be opened. Please check camera permission.",
+    "error"
+);
 
         profileOptionsModal.hidden = false;
 
@@ -1494,7 +1617,11 @@ function handleProfilePhoto(event) {
     }
 
     if (!file.type.startsWith("image/")) {
-        alert("Please select a valid image.");
+        showProfileNotification(
+    "Invalid Image",
+    "Please select a valid image.",
+    "warning"
+);
         event.target.value = "";
         return;
     }
@@ -1571,6 +1698,7 @@ function updatePhotoTransform() {
 
 
 // Update final circular preview
+
 function updatePhotoPreview() {
 
     const areaWidth = photoEditorArea.clientWidth;
@@ -1578,23 +1706,13 @@ function updatePhotoPreview() {
 
     const baseScale = Number(photoEditorImage.dataset.baseScale || 1);
 
-    const displayWidth = photoEditorImage.naturalWidth * baseScale;
-    const displayHeight = photoEditorImage.naturalHeight * baseScale;
-
     const finalSize = Math.min(areaWidth, areaHeight);
 
     const cropX = (areaWidth - finalSize) / 2;
     const cropY = (areaHeight - finalSize) / 2;
 
-    const sourceX = Math.max(
-        0,
-        (cropX - photoX) / (baseScale * photoScale)
-    );
-
-    const sourceY = Math.max(
-        0,
-        (cropY - photoY) / (baseScale * photoScale)
-    );
+    const sourceX = (cropX - photoX) / (baseScale * photoScale);
+    const sourceY = (cropY - photoY) / (baseScale * photoScale);
 
     const sourceSize = finalSize / (baseScale * photoScale);
 
@@ -1609,8 +1727,8 @@ function updatePhotoPreview() {
         photoEditorImage,
         sourceX,
         sourceY,
-        Math.min(sourceSize, photoEditorImage.naturalWidth - sourceX),
-        Math.min(sourceSize, photoEditorImage.naturalHeight - sourceY),
+        sourceSize,
+        sourceSize,
         0,
         0,
         300,
@@ -1682,19 +1800,78 @@ photoEditorArea.addEventListener("pointerup", stopPhotoDragging);
 photoEditorArea.addEventListener("pointercancel", stopPhotoDragging);
 
 
-// Save temporary profile photo
+
+// Save profile photo to Flask backend
 document.getElementById("saveProfilePhoto")
-.addEventListener("click", function() {
+.addEventListener("click", async function() {
 
-    savedProfilePhoto = profileFinalPreview.src;
+    try {
 
-    profileAvatarImage.src = savedProfilePhoto;
+        // Convert cropped preview into a file
+        const imageResponse = await fetch(profileFinalPreview.src); // profileFinalPreview.src is the copied photo
+        const imageBlob = await imageResponse.blob(); // fetch() convert the photo in blob format
 
-    profileAvatarImage.hidden = false;
-    profileInitial.hidden = true;
+        // Prepare photo for backend upload
+        const formData = new FormData(); //Formdata prepares the photo for upload
 
-    profileEditorModal.hidden = true;
+        formData.append(
+            "profile_photo",
+            imageBlob,
+            "profile-photo.jpg"
+        );
 
+        // Send photo to Flask backend
+        const response = await fetch("/upload-profile-photo", {
+            method: "POST",
+            body: formData
+        });
+
+        const result = await response.json();
+
+        // Check whether upload was successful
+        if (!response.ok || !result.success) {
+            showProfileNotification(
+    "Photo Upload Failed",
+    result.message || "Unable to upload profile photo.",
+    "error"
+);
+            return;
+        }
+
+        // Save returned photo URL
+        savedProfilePhoto = result.photo_url;
+
+        console.log("Preview URL:", profileFinalPreview.src);
+console.log("Saved URL:", savedProfilePhoto);
+console.log("Preview dimensions:", profileFinalPreview.naturalWidth, profileFinalPreview.naturalHeight);
+
+        // Display the same saved photo everywhere
+profileAvatarImage.src = savedProfilePhoto;
+largeProfilePhoto.src = savedProfilePhoto;
+
+profileAvatarImage.hidden = false;
+profileInitial.hidden = true;
+        // Close photo editor
+        profileEditorModal.hidden = true;
+
+        showProfileNotification(
+    "Profile Photo Saved",
+    "Your profile photo has been saved successfully!",
+    "success"
+);
+
+    } catch (error) {
+
+        console.error("Profile photo upload error:", error);
+
+        showProfileNotification(
+    "Something Went Wrong",
+    "Something went wrong while saving your profile photo.",
+    "error"
+);
+
+    }
+// Backend stores the photo in folder and stores it path in database
 });
 
 
@@ -1753,7 +1930,11 @@ document.getElementById("closeProfileViewer")
 takeProfilePhoto.addEventListener("click", function() {
 
     if (!cameraStream) {
-        alert("Camera is not available.");
+        showProfileNotification(
+    "Camera Unavailable",
+    "Camera is not available.",
+    "error"
+);
         return;
     }
 

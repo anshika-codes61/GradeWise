@@ -1,25 +1,130 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>GradeWise - Login</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/auth.css') }}">
 </head>
+
 <body>
 
-    <h1>Login to GradeWise</h1>
+    <div class="auth-container">
 
-    <form action="/login" method="POST">
+        <div class="auth-left">
 
-        <label>Email:</label>
-        <input type="email" name="email" required>
-        <br><br>
+            <a href="/" class="brand">GradeWise.</a>
 
-        <label>Password:</label>
-        <input type="password" name="password" required>
-        <br><br>
+            <div class="welcome-content">
 
-        <button type="submit">Login</button>
+                <span class="tagline">WELCOME BACK</span>
 
-    </form>
+                <h1>Your academic journey continues here.</h1>
+
+                <p>
+                    Stay connected with your academic progress.
+                    Manage your subjects, track your marks,
+                    and keep moving towards your goals.
+                </p>
+
+                <div class="feature-list">
+                    <div>✦ Track semester performance</div>
+                    <div>✦ Calculate SGPA and CGPA</div>
+                    <div>✦ Keep your academic records organized</div>
+                </div>
+
+            </div>
+
+            <p class="left-footer">
+                Learn better. Track smarter. Grow further.
+            </p>
+
+        </div>
+
+
+        <div class="auth-right">
+
+            <div class="form-wrapper">
+
+                <span class="form-tag">WELCOME BACK</span>
+
+                <h2>Login</h2>
+
+                <p class="form-subtitle">
+                    Enter your details to access your GradeWise account.
+                </p>
+
+                <form action="/login" method="POST">
+
+                    <label>Email Address</label>
+
+                    <input
+                        type="email"
+                        name="email"
+                        placeholder="Enter your email"
+                        autocomplete="email"
+                        required
+                    >
+
+                    <label>Password</label>
+
+                    <div class="password-box">
+
+                        <input
+                            type="password"
+                            name="password"
+                            id="password"
+                            placeholder="Enter your password"
+                            autocomplete="current-password"
+                            required
+                        >
+
+                        <button
+                            type="button"
+                            class="toggle-password"
+                            onclick="togglePassword()">
+                            Show
+                        </button>
+
+                    </div>
+
+                    <button type="submit" class="auth-button">
+                        Login to GradeWise →
+                    </button>
+
+                </form>
+
+                <p class="switch-text">
+                    Don't have an account?
+                    <a href="{{ url_for('register') }}">Create Account</a>
+                </p>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <script>
+        function togglePassword() {
+
+            const password = document.getElementById("password");
+            const button = document.querySelector(".toggle-password");
+
+            if (password.type === "password") {
+                password.type = "text";
+                button.textContent = "Hide";
+            } else {
+                password.type = "password";
+                button.textContent = "Show";
+            }
+
+        }
+    </script>
 
 </body>
 </html>

@@ -3,6 +3,10 @@ from werkzeug.security import generate_password_hash, check_password_hash
 import sqlite3
 from flask import Flask, render_template, request, session, redirect, url_for, jsonify
 
+import os # Handles folders and file paths
+import uuid # Helps to give unique file name to each uploaded photo, so that the name of photos of two students may not collide
+from werkzeug.utils import secure_filename # filename ko safe banane mein help karega.
+
 # session - Maintain identity of Login User
 # redirect - Send the user on second or another URL
 # url_for - Generate URL of Flask route
@@ -18,6 +22,22 @@ app = Flask(
 
 app.secret_key = "gradewise-local-development-key"
 
+# Profile photo upload folder
+PROFILE_PHOTO_FOLDER = os.path.join( # creates path of uploads/profile_photos
+    app.static_folder, # gives the path of static folder 
+    "uploads",
+    "profile_photos"
+)
+
+# Allowed image formats
+ALLOWED_PROFILE_EXTENSIONS = {"png", "jpg", "jpeg", "webp"}
+
+def allowed_profile_file(filename):
+    return (
+        "." in filename
+        and filename.rsplit(".", 1)[1].lower()
+        in ALLOWED_PROFILE_EXTENSIONS
+    )
 
 # Database connection
 def get_db_connection():
@@ -39,6 +59,29 @@ def create_users_table():
             password TEXT NOT NULL
         )
     """)
+
+    conn.commit()
+    conn.close()
+
+# Add profile photo column to existing users table
+def add_profile_photo_column():
+
+    conn = get_db_connection()
+
+    # Check existing columns in users table
+    columns = conn.execute(
+        "PRAGMA table_info(users)"
+    ).fetchall()
+
+    column_names = [column[1] for column in columns]
+
+    # Add profile_photo only if it does not exist
+    if "profile_photo" not in column_names:
+
+        conn.execute("""
+            ALTER TABLE users
+            ADD COLUMN profile_photo TEXT
+        """)
 
     conn.commit()
     conn.close()
@@ -216,8 +259,21 @@ def dashboard():
     if "user_id" not in session:
         return redirect(url_for("home"))
 
-    return render_template("index.html")
+    conn = get_db_connection()
 
+    user = conn.execute(
+        "SELECT profile_photo FROM users WHERE id = ?",
+        (session["user_id"],)
+    ).fetchone()
+
+    conn.close()
+
+    profile_photo = user[0] if user else None
+
+    return render_template(
+        "index.html",
+        profile_photo=profile_photo
+    )
 
 @app.route("/semester-dashboard")
 def semester_dashboard():
@@ -228,9 +284,21 @@ def semester_dashboard():
     if "semester_id" not in session:
         return redirect(url_for("dashboard"))
 
-    return render_template("semester_dashboard.html")
+    conn = get_db_connection()
 
+    user = conn.execute(
+        "SELECT profile_photo FROM users WHERE id = ?",
+        (session["user_id"],)
+    ).fetchone()
 
+    conn.close()
+
+    profile_photo = user[0] if user else None
+
+    return render_template(
+        "semester_dashboard.html",
+        profile_photo=profile_photo
+    )
 
 
 # Fetch subjects of logged-in student
@@ -830,6 +898,183 @@ def get_sgpa():
 
     })
 
+
+@app.route("/get-percentage")
+def get_percentage():
+
+    if "user_id" not in session:
+        return jsonify({"error": "Please login first!"}), 401
+
+    if "semester_id" not in session:
+        return jsonify({"error": "Please select a semester first!"}), 400
+
+    conn = get_db_connection()
+
+    records = conn.execute(
+        """
+        SELECT
+            SUM(m.internal_marks + m.external_marks) AS obtained_marks,
+            SUM(m.internal_max + m.external_max) AS maximum_marks
+        FROM subjects s
+        INNER JOIN marks m
+            ON s.id = m.subject_id
+            AND s.user_id = m.user_id
+        WHERE s.user_id = ?
+        AND s.semester_id = ?
+        """,
+        (session["user_id"], session["semester_id"])
+    ).fetchone()
+
+    conn.close()
+
+    obtained_marks = records[0]
+    maximum_marks = records[1]
+    if obtained_marks is None or maximum_marks is None or maximum_marks <= 0:
+        return jsonify({
+            "ready": False,
+            "message": "Enter marks to calculate percentage."
+        })
+
+    percentage = (obtained_marks / maximum_marks) * 100
+
+    return jsonify({
+        "ready": True,
+        "percentage": round(percentage, 2),
+        "obtained_marks": obtained_marks,
+        "maximum_marks": maximum_marks
+    })
+
+
+
+
+@app.route("/get-overall-cgpa")
+def get_overall_cgpa():
+
+    if "user_id" not in session:
+        return jsonify({"error": "Please login first!"}), 401
+
+    conn = get_db_connection()
+
+    # Check whether all 6 semesters have complete data
+    semester_status = conn.execute(
+        """
+        SELECT
+            semesters.semester_number,
+            COUNT(subjects.id) AS total_subjects,
+            COUNT(marks.id) AS marked_subjects
+
+        FROM semesters
+
+        LEFT JOIN subjects
+        ON subjects.semester_id = semesters.id
+        AND subjects.user_id = semesters.user_id
+
+        LEFT JOIN marks
+        ON marks.subject_id = subjects.id
+        AND marks.user_id = semesters.user_id
+
+        WHERE semesters.user_id = ?
+        AND semesters.semester_number BETWEEN 1 AND 6
+
+        GROUP BY semesters.id, semesters.semester_number
+        ORDER BY semesters.semester_number
+        """,
+        (session["user_id"],)
+    ).fetchall()
+
+    # Check all six semesters
+    if len(semester_status) != 6:
+        conn.close()
+        return jsonify({
+            "ready": False,
+            "message": "Complete all six semesters first."
+        })
+
+    # Check every semester has subjects and marks
+    for semester in semester_status:
+
+        total_subjects = semester[1]
+        marked_subjects = semester[2]
+
+        if total_subjects == 0 or total_subjects != marked_subjects:
+
+            conn.close()
+            return jsonify({
+                "ready": False,
+                "message": "Please add subjects and marks for all six semesters first."
+            })
+
+    # Fetch marks for overall CGPA calculation
+    records = conn.execute(
+        """
+        SELECT
+            subjects.credits,
+            marks.internal_marks,
+            marks.internal_max,
+            marks.external_marks,
+            marks.external_max
+
+        FROM marks
+
+        JOIN subjects
+        ON marks.subject_id = subjects.id
+
+        JOIN semesters
+        ON subjects.semester_id = semesters.id
+
+        WHERE marks.user_id = ?
+        AND subjects.user_id = ?
+        AND semesters.user_id = ?
+        AND semesters.semester_number BETWEEN 1 AND 6
+        """,
+        (
+            session["user_id"],
+            session["user_id"],
+            session["user_id"]
+        )
+    ).fetchall()
+
+    conn.close()
+
+    total_credits = 0
+    total_credit_points = 0
+
+    for record in records:
+
+        credits = record[0]
+
+        total_marks = record[1] + record[3]
+        total_max = record[2] + record[4]
+
+        percentage = (total_marks / total_max) * 100
+
+        grade, grade_point = calculate_grade(percentage)
+
+        credit_points = credits * grade_point
+
+        total_credits += credits
+        total_credit_points += credit_points
+
+    if total_credits == 0:
+        overall_cgpa = 0
+    else:
+        overall_cgpa = total_credit_points / total_credits
+
+    return jsonify({
+
+        "ready": True,
+
+        "total_semesters": 6,
+
+        "total_credits": total_credits,
+
+        "total_credit_points": total_credit_points,
+
+        "overall_cgpa": round(overall_cgpa, 2)
+
+    })
+
+
 # Delete subject of logged-in student
 @app.route("/delete-subject", methods=["POST"])
 def delete_subject():
@@ -999,6 +1244,66 @@ def login():
             return "Invalid email or password!"
 
 
+@app.route("/upload-profile-photo", methods=["POST"])
+def upload_profile_photo():
+
+    # Check whether student is logged in
+    if "user_id" not in session:
+        return jsonify({
+            "success": False,
+            "message": "Please login first."
+        }), 401
+
+    # Check whether a photo was selected
+    if "profile_photo" not in request.files:
+        return jsonify({
+            "success": False,
+            "message": "No photo selected."
+        }), 400
+
+    photo = request.files["profile_photo"]
+
+    if photo.filename == "":
+        return jsonify({
+            "success": False,
+            "message": "No photo selected."
+        }), 400
+
+    # Check allowed file extension
+    if not allowed_profile_file(photo.filename):
+        return jsonify({
+            "success": False,
+            "message": "Only PNG, JPG, JPEG and WEBP images are allowed."
+        }), 400
+
+    # Generate a unique filename
+    extension = secure_filename(photo.filename).rsplit(".", 1)[1].lower()
+    filename = f"user_{session['user_id']}_{uuid.uuid4().hex}.{extension}"
+
+    # Save photo inside profile_photos folder
+    photo_path = os.path.join(PROFILE_PHOTO_FOLDER, filename)
+    photo.save(photo_path)
+
+    # Save photo path in the logged-in student's database record
+    relative_path = f"uploads/profile_photos/{filename}"
+
+    conn = get_db_connection()
+
+    conn.execute(
+        "UPDATE users SET profile_photo = ? WHERE id = ?",
+        (relative_path, session["user_id"])
+    )
+
+    conn.commit()
+    conn.close()
+
+    return jsonify({
+        "success": True,
+        "message": "Profile photo uploaded successfully.",
+        "photo_url": url_for("static", filename=relative_path)
+    })
+
+
 # Logout route
 @app.route("/logout")
 def logout():
@@ -1009,6 +1314,7 @@ def logout():
 if __name__ == "__main__":
 
     create_users_table()
+    add_profile_photo_column()
     create_semesters_table()
     create_subjects_table()
     create_marks_table()
